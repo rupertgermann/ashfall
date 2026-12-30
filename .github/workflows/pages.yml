@@ -34,6 +34,7 @@ jobs:
           mkdir _site
           cp dist/Ashfall.html _site/index.html
           cp media/ashfall.jpg _site/cover.jpg
+          cp dist/social.jpg _site/
           cp dist/THIRD-PARTY-NOTICES.txt _site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
