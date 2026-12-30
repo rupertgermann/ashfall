@@ -2,9 +2,9 @@
 
 Snowboard down an erupting volcano with a wall of ash at your back. Jump over lava, steer around steaming vents and clear the marked impact zones before the rocks land.
 
-**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4)
+**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4) · [Support](#support)
 
-[![A snowboarder in turquoise with the erupting summit behind her](media/ashfall.jpg)](https://rupertgermann.github.io/ashfall/)
+[![Ashfall. A snowboarder in turquoise with the erupting summit behind her.](public/social.jpg)](https://rupertgermann.github.io/ashfall/)
 
 ## Play
 
@@ -57,3 +57,7 @@ Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local addr
 Three.js renders the rider, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md). The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
 
 The preview cuts between highlights of actual gameplay with scripted keyboard input. The build includes the Three.js and font licenses in `dist/THIRD-PARTY-NOTICES.txt` and in the standalone file.
+
+## Support
+
+Support development on [Patreon](https://patreon.com/rupertgermann) or [Buy Me a Coffee](https://buymeacoffee.com/rupertgermann).
