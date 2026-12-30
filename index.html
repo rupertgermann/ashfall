@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#10151c" />
+  <meta name="description" content="Snowboard down a crumbling volcano. Dodge lava, eruptions and rockfall to outrun the ash cloud." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Ashfall · Volcano Descent" />
+  <meta property="og:description" content="Snowboard down an erupting volcano and outrun the ash. Play in your browser." />
+  <meta property="og:url" content="https://rupertgermann.github.io/ashfall/" />
+  <meta property="og:image" content="https://rupertgermann.github.io/ashfall/cover.jpg" />
+  <meta property="og:image:width" content="1920" />
+  <meta property="og:image:height" content="1080" />
+  <meta property="og:image:alt" content="A snowboarder with the erupting summit behind her" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="/caldera.webp" crossorigin="anonymous">
+  <title>Ashfall · Volcano Descent</title>
+  <link rel="stylesheet" href="/src/style.css">
+</head>
+<body data-mode="loading">
+  <canvas id="mountain" aria-label="Three-dimensional downhill snowboard run"></canvas>
+  <div id="grade" aria-hidden="true"></div>
+  <div id="shock" aria-hidden="true"></div>
+  <nav aria-label="Game settings">
+    <button class="tool" id="sound" title="Mute sound (M)" aria-label="Mute sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z" fill="currentColor"/><path class="volume" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.3 9.3 0 0 1 0 13"/><path class="muted" d="m16 9 6 6m-6 0 6-6"/></svg>
+    </button>
+    <button class="tool" id="fullscreen" title="Full screen (F)" aria-label="Enter full screen">
+      <svg viewBox="0 0 24 24"><path class="expand" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/><path class="collapse" d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/></svg>
+    </button>
+    <button class="tool" id="pause" title="Pause (Esc)" aria-label="Pause">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg>
+    </button>
+  </nav>
+
+  <main>
+    <section id="intro" aria-label="Title screen">
+      <div class="overline" id="introLabel"><svg viewBox="0 0 42 23" aria-hidden="true"><path d="M0 22 16 1l8 10 5-6 13 17H30L16 6l-7 11 8-4 8 9Z"/></svg> Volcano descent</div>
+      <div id="levels" hidden>
+        <button id="prevLevel" aria-label="Previous level"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
+        <span id="selection" aria-live="polite"></span>
+        <button id="nextLevel" aria-label="Next unlocked level"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+      </div>
+      <h1>ASHFALL</h1>
+      <p>Outrun the ash cloud.</p>
+      <button id="start" class="primary"><span>Start run</span><svg viewBox="0 0 32 24"><path d="m5 3 8 9-8 9m11-18 8 9-8 9"/></svg></button>
+    </section>
+    <section id="hud" aria-label="Run progress">
+      <div id="mirror" role="img" aria-label="Live rear view of the summit and approaching ash"></div>
+      <div class="trip">
+        <div class="numbers"><span><strong id="remaining">2,500</strong> m to safety</span><time id="clock">0:00.0</time></div>
+        <div class="route"><i id="progress"></i><b></b></div>
+        <div id="trailLabel"></div>
+      </div>
+      <div class="dashboard">
+        <div class="speed"><strong id="speed">76</strong><span> km/h</span></div>
+        <div class="gap"><div><svg viewBox="0 0 24 16"><path d="M2 14h16c6 0 6-9 0-9h-1C14-1 6 0 6 7c-5-1-6 7-1 7"/></svg>Ash gap <b><span id="gap">55</span> m</b></div><div class="meter"><i></i></div></div>
+      </div>
+      <div id="message" aria-live="polite"></div>
+    </section>
+    <section id="result" aria-live="polite" aria-label="Run menu">
+      <div class="overline" id="eyebrow"></div>
+      <h2 id="heading"></h2>
+      <p id="advice"></p>
+      <div id="stats">
+        <div>Distance<strong id="distance"></strong></div>
+        <div>Time<strong id="finishTime"></strong></div>
+        <div>Hits<strong id="hits"></strong></div>
+      </div>
+      <div id="upNext"></div>
+      <div class="actions">
+        <button id="again" class="primary"><span></span><svg viewBox="0 0 32 24"><path d="m5 3 8 9-8 9m11-18 8 9-8 9"/></svg></button>
+        <button id="reset" class="secondary">Restart</button>
+        <button id="menu" class="secondary">Main menu</button>
+      </div>
+    </section>
+    <section id="keys" aria-label="Keyboard controls">
+      <span><kbd>A</kbd><kbd>D</kbd> Carve</span>
+      <span><kbd>Space</kbd> Jump</span>
+      <span><kbd>W</kbd> Tuck</span>
+      <span><kbd>S</kbd> Brake</span>
+      <span><kbd>Q</kbd> Look back</span>
+    </section>
+    <div id="touch">
+      <button data-key="KeyQ" aria-label="Hold to look back"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+      <div>
+        <button data-key="KeyA" aria-label="Carve left"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
+        <button data-key="KeyD" aria-label="Carve right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+      </div>
+      <div>
+        <button data-key="KeyS">Brake</button>
+        <button data-key="KeyW">Tuck</button>
+        <button data-key="Space">Jump</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="loading" role="status"><span>ASHFALL</span><div></div><small>Preparing the descent</small></div>
+  <noscript>Enable JavaScript to ride.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
