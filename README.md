@@ -4,7 +4,7 @@
 
 The volcano is erupting, a wall of ash is rolling down behind her and the only way out is down. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. Every run is new, and the daily route is the same for everyone.
 
-**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4) · [Support](#support)
+**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 27 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v2.0.0/ashfall-2.0.mp4) · [Support](#support)
 
 [![Ashfall. Ashley, a snowboarder in turquoise, with the erupting summit behind her.](public/social.jpg)](https://rupertgermann.github.io/ashfall/)
 
