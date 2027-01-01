@@ -2,7 +2,7 @@ import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 
 const unit = (v: number) => Math.min(1, Math.max(0, v))
 // Each run plays the next one.
-const tracks = ['/redline.mp3', '/slipstream.mp3']
+const tracks = ['/redline.mp3', '/slipstream.mp3', '/faultline.mp3']
 const pan = (dx: number) => Math.tanh(dx / 8)
 
 async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
