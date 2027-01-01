@@ -3,12 +3,12 @@ import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 const unit = (v: number) => Math.min(1, Math.max(0, v))
 const pan = (dx: number) => Math.tanh(dx / 8)
 
-// Crossfade the tail into the intro, then wrap to the end of the intro.
-async function eruption(ctx: AudioContext, output: AudioNode) {
-  const response = await fetch('/eruption.mp3')
+async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
+  const response = await fetch(url)
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) return
   const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-  const fade = Math.floor(Math.min(buffer.sampleRate * 1.5, buffer.length / 4))
+  // Only the eruption needs a crossfade. The music is already cut to the beat.
+  const fade = Math.floor(Math.min(buffer.sampleRate * crossfade, buffer.length / 4))
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
     const data = buffer.getChannelData(ch)
     for (let i = 0; i < fade; i++) {
@@ -35,7 +35,9 @@ function buildMix(ctx: AudioContext) {
   const master = gain(ctx.destination)
   const bus = gain(master)
   const volcano = gain(bus)
-  void eruption(ctx, volcano).catch(() => { /* The synthesized rumble also works offline. */ })
+  const music = gain(bus)
+  void playLoop(ctx, volcano, '/eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
+  void playLoop(ctx, music, '/redline.mp3').catch(() => { /* Keep the game effects. */ })
 
   const noise = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -88,6 +90,7 @@ function buildMix(ctx: AudioContext) {
     const gust = .9 + .1 * Math.sin(t * 3 + Math.sin(t))
     const now = ctx.currentTime
     bus.gain.setTargetAtTime(rider.mode === 'paused' ? .09 : 1, now, .055)
+    music.gain.setTargetAtTime(riding ? .5 : 0, now, riding ? .12 : .35)
     volcano.gain.setTargetAtTime(.55 + .17 * danger, now, .3)
     ash(.16 + danger * .48 + (lookBack ? .28 : 0), 105 + danger * 45 + (lookBack ? 65 : 0))
     wind((.06 + speed * speed * .29) * gust, 250 + speed * 380, -.18 * rider.lean)

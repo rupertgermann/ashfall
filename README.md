@@ -55,13 +55,15 @@ On touchscreens, hold an arrow to carve and use the buttons on the right to brak
 
 Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local address Vite prints.
 
-- `npm test` covers the riding physics, collisions, course generation, unlocks, records and camera views.
+- `npm test` covers the riding physics, collisions, tricks, course generation, unlocks, records and camera views.
 - `npm run build` checks TypeScript and creates both the static site in `dist/` and the portable `dist/Ashfall.html`.
 - `npm run preview` serves the built site locally.
 
 ## Art and sound
 
-Three.js renders the rider, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md). The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
+Three.js renders the rider, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md).
+
+The instrumental track [Redline](public/redline.mp3) plays during each run. YuE2 generated it locally in Remiqora. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
 
 The preview cuts between highlights of actual gameplay with scripted keyboard input. The build includes the Three.js and font licenses in `dist/THIRD-PARTY-NOTICES.txt` and in the standalone file.
 
