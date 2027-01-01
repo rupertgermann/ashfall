@@ -4,7 +4,7 @@
 
 The volcano is erupting, a wall of ash is rolling down behind her and the only way out is down. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. Every run is new, and the daily route is the same for everyone.
 
-**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 27 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v2.0.0/ashfall-2.0.mp4) · [Support](#support)
+**[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 27 seconds of gameplay](https://rupertgermann.github.io/ashfall/gameplay.mp4) · [Support](#support)
 
 [![Ashfall. Ashley, a snowboarder in turquoise, with the erupting summit behind her.](public/social.jpg)](https://rupertgermann.github.io/ashfall/)
 
@@ -16,6 +16,10 @@ Turquoise jacket, long braid, one board. Ashley could ride straight for safety, 
 - **Escape the avalanche.** When the bank rumbles, carve away from it.
 - **Leave no one behind.** Ride through a cyan beacon and that person follows her to the finish.
 - **Don't let the ash catch Ash.** Every clean spin off a ramp pushes the cloud back.
+
+[![Play the gameplay video. Ashley jumps over a lava pool on the daily route.](media/gameplay.jpg)](https://rupertgermann.github.io/ashfall/gameplay.mp4)
+
+Click the picture to watch, or [download the video in full HD](https://github.com/rupertgermann/ashfall/releases/download/v2.0.0/ashfall-2.0.mp4).
 
 ## Play
 
@@ -32,17 +36,17 @@ The ash gap shows how many metres you have left between you and the cloud. A hit
 - Cyan ramps launch you over the lava behind them. Steer in the air to spin and let go to land. A clean landing pushes the ash back 4 m, plus 8 m for each full turn. Landing sideways costs speed.
 - Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Each level remembers the most people you brought down. Others are already fleeing down the trail, so steer around them.
 
-![The fjord ahead and the eruption in the rear-view mirror](media/descent.jpg)
+![A burning rock falls into a red zone while a stranded person waits in a cyan beacon](media/descent.jpg)
 
 ## Keep riding
 
 Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Enter** to ride Glacier Pass. Each new route adds 250 m until you reach 5 km at level 11. There’s no final level. The gaps get tighter and the ash gets faster. Tuck on clear stretches, especially in the final quarter.
 
-![Ashley waves after reaching safety, with Glacier Pass unlocked](media/escaped.jpg)
-
 The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run of a level, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
 Choose **Daily route** on the title screen to ride the same mountain as everyone else. It changes at midnight UTC and stays the same when you retry, so times and rescues are comparable. Choose **Share** at the finish to send your result to friends. You don't need to unlock anything first.
+
+![Ashley and the people she saved wave after the daily route, with 7 of 7 saved](media/escaped.jpg)
 
 The game saves your highest unlocked level, best time and most people saved for each level and daily route, and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
