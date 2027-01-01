@@ -1,6 +1,10 @@
 // The old 1,650 m course had its own record. Keep it separate from these runs.
 const prefix = 'ashfall.v2.'
 
+// Levels and daily routes keep separate records.
+type RunId = number | `day.${number}`
+export const runId = ({ level, day }: { level: number, day: number }): RunId => day ? `day.${day}` : level
+
 export function createProgress(store: () => Pick<Storage, 'getItem' | 'setItem'> = () => localStorage) {
   const unsaved = new Map<string, number>()
 
@@ -23,13 +27,16 @@ export function createProgress(store: () => Pick<Storage, 'getItem' | 'setItem'>
     const level = read('unlocked')
     return Number.isSafeInteger(level) && level > 0 ? level : 1
   }
-  function finish(level: number, time: number) {
-    if (level >= unlocked()) write('unlocked', level + 1)
-    const key = 'best.' + level
-    const previous = read(key)
-    const record = !previous || time < previous
-    if (record) write(key, time)
-    return { record, best: record ? time : previous }
+  // Only people who make it down with the rider count towards the rescue record.
+  const records = (id: RunId) => ({ best: read('best.' + id), mostSaved: read('saved.' + id) })
+  function finish(id: RunId, time: number, saved: number) {
+    if (typeof id === 'number' && id >= unlocked()) write('unlocked', id + 1)
+    const { best, mostSaved } = records(id)
+    const record = !best || time < best
+    if (record) write('best.' + id, time)
+    const savedRecord = saved > mostSaved
+    if (savedRecord) write('saved.' + id, saved)
+    return { record, savedRecord, ...records(id) }
   }
-  return { unlocked, finish }
+  return { unlocked, records, finish }
 }

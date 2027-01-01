@@ -46,12 +46,15 @@
       <div class="overline" id="introLabel"><svg viewBox="0 0 42 23" aria-hidden="true"><path d="M0 22 16 1l8 10 5-6 13 17H30L16 6l-7 11 8-4 8 9Z"/></svg> Volcano descent</div>
       <div id="levels" hidden>
         <button id="prevLevel" aria-label="Previous level"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button>
-        <span id="selection" aria-live="polite"></span>
+        <span aria-live="polite"><span id="selection"></span><small id="rescues"></small></span>
         <button id="nextLevel" aria-label="Next unlocked level"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
       </div>
       <h1>ASHFALL</h1>
       <p>Help Ashley outrun the ash.</p>
-      <button id="start" class="primary"><span>Start run</span><svg viewBox="0 0 32 24"><path d="m5 3 8 9-8 9m11-18 8 9-8 9"/></svg></button>
+      <div class="actions">
+        <button id="start" class="primary"><span>Start run</span><svg viewBox="0 0 32 24"><path d="m5 3 8 9-8 9m11-18 8 9-8 9"/></svg></button>
+        <button id="daily" class="secondary"><span></span><small></small></button>
+      </div>
     </section>
     <section id="hud" aria-label="Run progress">
       <div id="mirror" role="img" aria-label="Live rear view of the summit and approaching ash"></div>
@@ -80,6 +83,7 @@
       <div class="actions">
         <button id="again" class="primary"><span></span><svg viewBox="0 0 32 24"><path d="m5 3 8 9-8 9m11-18 8 9-8 9"/></svg></button>
         <button id="reset" class="secondary">Restart</button>
+        <button id="share" class="secondary">Share</button>
         <button id="menu" class="secondary">Main menu</button>
       </div>
     </section>

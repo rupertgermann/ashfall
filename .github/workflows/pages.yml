@@ -29,13 +29,11 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Stage the single-file game
+      - name: Stage the site without the offline copy
         run: |
-          mkdir _site
-          cp dist/Ashfall.html _site/index.html
+          cp -r dist _site
+          rm _site/Ashfall.html
           cp media/ashfall.jpg _site/cover.jpg
-          cp dist/social.jpg _site/
-          cp dist/THIRD-PARTY-NOTICES.txt _site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: _site

@@ -3,15 +3,26 @@ import type { Scene, PerspectiveCamera } from 'three'
 const regions = ['Crater', 'Glacier', 'Sunlit', 'Cinder', 'Aurora']
 const trails = ['Ridge', 'Pass', 'Bowl', 'Chute', 'Spine', 'Basin', 'Traverse', 'Gully']
 
-export function describeLevel(level: number, seed = Math.imul(level, 0x9e3779b1) >>> 0) {
+export type Route = { level: number, seed: number, day: number, mood: number, difficulty: number, length: number, name: string }
+
+export function describeLevel(level: number, seed = Math.imul(level, 0x9e3779b1) >>> 0): Route {
   const i = level - 1
   const mood = i % regions.length
   return {
-    level, seed, mood, difficulty: i / (i + 5),
+    level, seed, day: 0, mood, difficulty: i / (i + 5),
     length: Math.min(5000, 2500 + 250 * i),
     name: regions[mood] + ' ' + trails[i % trails.length],
   }
 }
+
+export const randomSeed = () => Math.random() * 2 ** 32 >>> 0
+
+// Everyone rides the same daily route from midnight to midnight UTC. `day` counts from 1970.
+// Levels 2 to 6 visit each region in turn at a difficulty that suits newcomers.
+export const today = () => Math.floor(Date.now() / 864e5)
+export const describeDaily = (day: number): Route => ({
+  ...describeLevel(2 + day % regions.length, Math.imul(day, 0x9e3779b1) >>> 0), day,
+})
 
 // Coordinates are metres. All surface samples and the physics step share the
 // active descent. Switch it before building the meshes and hazards for a run.
@@ -19,8 +30,9 @@ export function describeLevel(level: number, seed = Math.imul(level, 0x9e3779b1)
 export let route = describeLevel(1)
 export let LENGTH = route.length
 let bend = 0, sweep = 0, roll = 0
-export function selectLevel(level: number, seed?: number) {
-  route = describeLevel(level, seed)
+export function selectLevel(level: number, seed?: number) { selectRoute(describeLevel(level, seed)) }
+export function selectRoute(next: Route) {
+  route = next
   LENGTH = route.length
   bend = (route.seed & 255) / 255 * Math.PI * 2
   sweep = (route.seed >>> 8 & 255) / 255 * Math.PI * 2

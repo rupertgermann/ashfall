@@ -22,16 +22,14 @@ import { createAsh } from './ash.ts'
 import { createAshFront } from './ash-front.ts'
 import { createSound } from './sound.ts'
 import { createInterface, hitMessages } from './interface.ts'
-import { route, selectLevel, type Frame, type Emit } from './world.ts'
-
-const randomSeed = () => Math.random() * 2 ** 32 >>> 0
+import { route, selectLevel, selectRoute, randomSeed, type Frame, type Emit } from './world.ts'
 
 async function boot() {
   const canvas = document.querySelector<HTMLCanvasElement>('#mountain')!
   const loader = new THREE.TextureLoader()
   const views = Promise.all([
-    '/caldera.webp', '/ash.webp', '/fjord.webp', '/glacier.webp',
-    '/sunlit.webp', '/cinder.webp', '/aurora.webp',
+    'caldera.webp', 'ash.webp', 'fjord.webp', 'glacier.webp',
+    'sunlit.webp', 'cinder.webp', 'aurora.webp',
   ].map(url => loader.loadAsync(url)))
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false })
   const { camera, update: positionCamera, shake } = createCamera()
@@ -56,8 +54,9 @@ async function boot() {
     createVents(scene), createImpacts(scene), createObstacles(scene), createPeople(scene), createRider(scene),
     createSpray(scene), createWeather(scene), createAsh(scene)
   ]
-  const ui = createInterface(rider, sound, progress, (menu, level, newRoute) => {
-    if (newRoute) selectLevel(level, randomSeed())
+  const stranded = () => frame.hazards.filter(h => h.kind === 'stranded').length
+  const ui = createInterface(rider, sound, progress, stranded, (menu, next) => {
+    if (next) selectRoute(next)
     accumulator = previous = 0
     frame.runId++
     Object.assign(rider, createPlayer())
@@ -94,7 +93,7 @@ async function boot() {
       const turns = Math.round(Math.abs(rider.spin!))
       ui.notify((turns ? turns * 360 + '°' : 'Clean air') + ' · Ash +' + (4 + 8 * turns) + ' m', 1.6)
     } else if (name === 'bail') ui.notify('Sketchy landing')
-    else if (name === 'saved') ui.notify(rider.saved === 1 ? 'Saved! They follow you down' : rider.saved + ' people saved', 1.6)
+    else if (name === 'saved') ui.notify(rider.saved + ' of ' + stranded() + ' saved' + (rider.saved === 1 ? ' · They follow you' : ''), 1.6)
     else if (name === 'land') shake(.36)
     else if (name === 'bomb') shake(.39)
     else if (name === 'vent' || name === 'crack') shake(.18)

@@ -2,7 +2,7 @@
 
 **Help Ashley outrun the ash.**
 
-The volcano is erupting, a wall of ash is rolling down behind her and the only way out is down. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. No two runs are the same.
+The volcano is erupting, a wall of ash is rolling down behind her and the only way out is down. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. Every run is new, and the daily route is the same for everyone.
 
 **[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4) · [Support](#support)
 
@@ -30,7 +30,7 @@ The ash gap shows how many metres you have left between you and the cloud. A hit
 - Red zones show where a rock, a tree or an avalanche is about to land. Get out of them.
 - Fallen trees and cracks can be jumped or carved around. Avalanches can't be jumped.
 - Cyan ramps launch you over the lava behind them. Steer in the air to spin and let go to land. A clean landing pushes the ash back 4 m, plus 8 m for each full turn. Landing sideways costs speed.
-- Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Others are already fleeing down the trail, so steer around them.
+- Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Each level remembers the most people you brought down. Others are already fleeing down the trail, so steer around them.
 
 ![The fjord ahead and the eruption in the rear-view mirror](media/descent.jpg)
 
@@ -40,9 +40,11 @@ Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Ente
 
 ![Ashley waves after reaching safety, with Glacier Pass unlocked](media/escaped.jpg)
 
-The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
+The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run of a level, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
-The game saves your highest unlocked level, best time for each level and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
+Choose **Daily route** on the title screen to ride the same mountain as everyone else. It changes at midnight UTC and stays the same when you retry, so times and rescues are comparable. Choose **Share** at the finish to send your result to friends. You don't need to unlock anything first.
+
+The game saves your highest unlocked level, best time and most people saved for each level and daily route, and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
 ## Controls
 
@@ -67,7 +69,7 @@ On touchscreens, hold an arrow to carve and use the buttons on the right to brak
 
 Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local address Vite prints.
 
-- `npm test` covers the riding physics, collisions, tricks, course generation, unlocks, records and camera views.
+- `npm test` covers the riding physics, collisions, tricks, course generation, daily routes, unlocks, records, camera views and sound on muted iPhones.
 - `npm run build` checks TypeScript and creates both the static site in `dist/` and the portable `dist/Ashfall.html`.
 - `npm run preview` serves the built site locally.
 

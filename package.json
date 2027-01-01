@@ -1,11 +1,11 @@
 {
   "name": "ashfall",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "type": "module",
   "private": true,
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs",
+    "build": "tsc --noEmit && vite build --base=./ && node scripts/standalone.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
