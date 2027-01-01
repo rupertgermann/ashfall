@@ -179,7 +179,31 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     return toggle
   }
   const toggleSound = muteButton('sound', 'M', 'ashfall.muted', sound.setMuted)
-  const toggleMusic = muteButton('music', 'N', 'ashfall.musicMuted', sound.setMusicMuted)
+  // The slider shows 0 while the music is muted. Unmuting brings back the last volume it was left at.
+  const volume = document.querySelector<HTMLInputElement>('#volume input')!
+  let musicVolume = .8
+  try { musicVolume = Number(localStorage.getItem('ashfall.musicVolume')) || musicVolume } catch { /* Use the default. */ }
+  function setVolume(value: number) {
+    volume.value = String(value)
+    sound.setMusicVolume(value)
+  }
+  const toggleMusic = muteButton('music', 'N', 'ashfall.musicMuted', muted => setVolume(muted ? 0 : musicVolume))
+  volume.oninput = () => {
+    const value = Number(volume.value)
+    if ((value === 0) !== (el('music').getAttribute('aria-pressed') === 'true')) toggleMusic()
+    setVolume(value)
+    sound.previewMusic()
+  }
+  // Runs when the player lets go, which is also when phones allow sound to start.
+  volume.onchange = () => {
+    sound.unlock()
+    sound.previewMusic()
+    if (!Number(volume.value)) return
+    musicVolume = Number(volume.value)
+    try { localStorage.setItem('ashfall.musicVolume', volume.value) } catch { /* In-memory preference only. */ }
+  }
+  // Return keyboard input to the game after dragging.
+  volume.onpointerup = () => volume.blur()
   const fullscreen = el('fullscreen')
   fullscreen.hidden = !document.fullscreenEnabled
   function toggleScreen() {
@@ -233,6 +257,7 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     if (e.metaKey || e.ctrlKey || e.altKey || !mode || changing) return
     const code = e.code
     if (e.target instanceof HTMLButtonElement && (code === 'Space' || code === 'Enter')) return
+    if (e.target === volume && code.startsWith('Arrow')) return
     if (actions.includes(code) || ['Escape','KeyP','KeyF','KeyR','KeyM','KeyN','Enter'].includes(code)) e.preventDefault()
     if (e.repeat) return
     if (mode === 'title' && (code === 'ArrowLeft' || code === 'ArrowRight')) choose(selected + (code === 'ArrowLeft' ? -1 : 1))

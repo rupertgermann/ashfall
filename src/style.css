@@ -53,7 +53,11 @@ nav { position: fixed; right: max(3vw, 20px, env(safe-area-inset-right)); top: v
 .tool:hover { background: var(--glacier); color: var(--ink); border-color: var(--ice) }
 #sound:not([aria-pressed=true]) .muted, #music:not([aria-pressed=true]) .muted, #sound[aria-pressed=true] .volume,
 #fullscreen:not([aria-pressed=true]) .collapse, #fullscreen[aria-pressed=true] .expand,
-body:not([data-mode="riding"]) #pause, body[data-mode="loading"] nav { display: none }
+body:not([data-mode="riding"]) #pause, body[data-mode="riding"] #volume, body[data-mode="loading"] nav { display: none }
+#volume { display: flex; padding: 0 14px; background: #091a2bc2; border: 1px solid #8febff80; border-radius: 99px; backdrop-filter: blur(8px) }
+#volume input { width: clamp(84px, 8vw, 130px); margin: 0; accent-color: var(--glacier); cursor: pointer }
+#volume:focus-within:has(:focus-visible) { outline: 3px solid var(--ice); outline-offset: 3px }
+#volume input:focus-visible { outline: none }
 #intro, #hud, #result, #keys, #touch { display: none }
 body[data-mode="title"] #intro, body[data-mode="riding"] #hud,
 body:is([data-mode="paused"],[data-mode="won"],[data-mode="lost"]) #result { display: block }

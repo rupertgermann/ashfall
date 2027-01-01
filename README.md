@@ -48,7 +48,7 @@ Choose **Daily route** on the title screen to ride the same mountain as everyone
 
 ![Ashley and the people she saved wave after the daily route, with 7 of 7 saved](media/escaped.jpg)
 
-The game saves your highest unlocked level, best time and most people saved for each level and daily route, and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
+The game saves your highest unlocked level, best time and most people saved for each level and daily route, and sound settings in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
 ## Controls
 
@@ -66,6 +66,8 @@ The game saves your highest unlocked level, best time and most people saved for 
 | Toggle all sound | M |
 | Toggle music | N |
 | Toggle full screen | F |
+
+Drag the slider next to the note button to set the music volume. It appears on the title screen, while paused and after a run.
 
 On touchscreens, hold an arrow to carve and use the buttons on the right to brake, tuck or jump. Hold the eye button to look uphill.
 
