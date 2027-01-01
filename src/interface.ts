@@ -1,6 +1,17 @@
-import { describeLevel, route, type Controls, type Rider, type Mode } from './world.ts'
+import { describeLevel, route, type Controls, type Danger, type Rider, type Mode } from './world.ts'
 import type { createSound } from './sound.ts'
 import type { createProgress } from './progress.ts'
+
+// Shown when something hits the rider, and as a tip if that ends the run.
+export const hitMessages: Record<Danger, { label: string, tip: string }> = {
+  lava: { label: 'Lava burn', tip: 'Jump over lava or carve around it.' },
+  vent: { label: 'Vent blast', tip: 'Give steaming vents room to erupt.' },
+  bomb: { label: 'Rock impact', tip: 'Red zones mean incoming. Get out of them.' },
+  tree: { label: 'Timber', tip: 'Jump a fallen tree or carve around its tip.' },
+  crack: { label: 'Crevasse', tip: 'Jump the crack or carve around its end.' },
+  avalanche: { label: 'Avalanche', tip: 'Carve away from the bank when it rumbles.' },
+  skier: { label: 'Collision', tip: 'Others are escaping too. Steer around them.' },
+}
 
 const el = (id: string) => document.getElementById(id)!
 const clock = (seconds: number) => {
@@ -10,7 +21,7 @@ const clock = (seconds: number) => {
 const metres = (distance: number) => Math.round(distance).toLocaleString('en-US')
 
 export function createInterface(rider: Rider, sound: ReturnType<typeof createSound>,
-  progress: ReturnType<typeof createProgress>, reset: (menu: boolean, level: number) => void) {
+  progress: ReturnType<typeof createProgress>, reset: (menu: boolean, level: number, newRoute: boolean) => void) {
   const keys = new Set<string>()
   const pointers = new Map<number, string>()
   const control: Controls = { steer: 0, brake: false, tuck: false, jump: false }
@@ -57,9 +68,7 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     const paused = mode === 'paused'
     const won = mode === 'won'
     const hit = rider.invulnerable > 0 ? rider.lastHit : null
-    const tip = hit === 'bomb' ? 'Steer clear of the impact rings.'
-      : hit === 'vent' ? 'Give steaming vents room to erupt.'
-      : hit === 'lava' ? 'Jump over lava or carve around it.'
+    const tip = hit ? hitMessages[hit].tip
       : document.body.classList.contains('touch') ? 'Hold Tuck on clear snow to pull ahead.' : 'Hold W to tuck on clear snow and pull ahead.'
     el('eyebrow').textContent = label
     el('heading').textContent = paused ? 'Paused' : won ? 'Escaped' : 'Buried'
@@ -71,11 +80,12 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
       el('advice').textContent = record ? 'Personal best · ' + gap : 'Fastest run ' + clock(best)
       el('upNext').textContent = 'Level ' + next.level + ' · ' + next.name + ' · ' + metres(next.length) + ' m'
     } else {
-      el('advice').textContent = paused ? 'Jump over lava. Steer around vents and impact rings.' : tip
+      el('advice').textContent = paused ? 'Red means danger. Cyan ramps and beacons are yours to take.' : tip
     }
     el('distance').textContent = metres(rider.s) + ' m'
     el('finishTime').textContent = clock(rider.time)
     el('hits').textContent = String(rider.hits)
+    el('saved').textContent = String(rider.saved)
     el('again').querySelector('span')!.textContent = paused ? 'Resume' : won ? 'Next level' : 'Try again'
     el('reset').textContent = won ? 'Replay' : 'Restart'
   }
@@ -83,13 +93,15 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     if (changing) return
     if (!menu) sound.unlock()
     if (!menu) selected = level
+    // Every run gets a new route. The title screen already shows a fresh one.
+    const newRoute = rider.mode !== 'title' || level !== route.level
     function start() {
       changing = false
-      reset(menu, level)
+      reset(menu, level, newRoute)
       mode = undefined
       showMode()
     }
-    if (level === route.level) return start()
+    if (!newRoute) return start()
 
     // Let the browser paint the route name before baking the next mountain.
     changing = true
@@ -228,7 +240,7 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     ui.progress.style.width = rider.s / route.length * 100 + '%'
     ui.speed.textContent = String(Math.round(rider.speed * 3.6))
     ui.gap.textContent = String(Math.ceil(rider.ash))
-    bar.style.transform = 'scaleX(' + rider.ash / 60 + ')'
+    bar.style.transform = 'scaleX(' + Math.min(1, rider.ash / 60) + ')'
     document.body.classList.toggle('danger', rider.ash < 25)
     ui.shock.style.opacity = String(Math.max(0, rider.invulnerable - .64) * 1.8)
     ui.note.style.opacity = String(Math.max(0, Math.min(1, (noteTime - rider.time) * 4)))

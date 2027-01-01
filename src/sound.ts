@@ -97,7 +97,7 @@ function buildMix(ctx: AudioContext) {
     let rock = 0, rockPan = 0, hiss = 0, hissPan = 0
     if (riding) {
       for (const h of hazards) {
-        if (h.age < 0 || h.hit || h.s < s - h.rs || h.kind === 'lava') continue
+        if (h.age < 0 || h.hit || h.s < s - h.rs || h.kind !== 'bomb' && h.kind !== 'vent') continue
         const delay = h.kind === 'bomb' ? BOMB_DELAY : VENT_DELAY
         if (h.age >= delay) continue
         const intensity = (.1 + .9 * h.age / delay) / (1 + Math.abs(h.x - x) * .045)
@@ -157,6 +157,34 @@ function buildMix(ctx: AudioContext) {
         burst(188, 42, 2.7, 2.6, .05, .37)
         burst(320, 52, 1.25, 2.3, -.66, .72)
         burst(230, 68, 1, 2.1, .64, .89)
+        break
+      case 'warn':
+        // Wood creaks, ice splinters or the bank starts to rumble.
+        if (h!.kind === 'tree') for (let i = 0; i < 4; i++) burst(900 - i * 90, 420, .5 * near, .16, p, i * .26)
+        else if (h!.kind === 'crack') for (let i = 0; i < 5; i++) burst(3800, 900, .4 * near, .09, p, i * .15)
+        else if (h!.kind === 'avalanche') burst(70, 190, 1.9 * near, 1.9, p)
+        break
+      case 'tree':
+      case 'crack':
+        burst(420, 60, 1.3 * near, .7, p)
+        burst(2600, 500, .5 * near, .35, p)
+        break
+      case 'avalanche':
+        burst(240, 75, 2.2 * near, 2.1, p)
+        burst(1500, 380, .8 * near, 1.8, p)
+        break
+      case 'ramp':
+        burst(500, 3200, .6, .55, 0)
+        break
+      case 'trick':
+        burst(900, 6200, .5, .5, 0)
+        burst(1400, 7600, .4, .45, 0, .13)
+        break
+      case 'saved':
+        for (let i = 0; i < 3; i++) burst(1200 * 1.3 ** i, 1500 * 1.3 ** i, .45, .22, p, i * .11)
+        break
+      case 'bail':
+        burst(1800, 240, .7, .6, 0)
         break
       case 'near':
         burst(1900, 220, .38, .52, p)

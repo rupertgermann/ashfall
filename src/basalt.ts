@@ -43,7 +43,7 @@ function stoneMap(random: () => number) {
 type Rock = { x: number, s: number, r: number, depth: number, h: number, lean: number }
 
 export function createBasalt(scene: THREE.Object3D): Effect {
-  let seed = route.level === 1 ? 3911 : route.seed
+  let seed = route.seed
   const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296
   const range = (a: number, b: number) => a + random() * (b-a)
   const rocks: Rock[] = []

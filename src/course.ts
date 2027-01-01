@@ -16,111 +16,84 @@ export function createCourse(): Hazard[] {
     add('lava', s + skew, side * (3.5 - reach), 3.5, 3)
   }
 
-  if (route.level === 1) {
-    // Open slope. Introduce each hazard separately before combining them.
-    flow(38, 'left', 1, 4)
-    vent(83, 0, 4.3)
-    bomb(135, 2)
-    flow(186, 'right', 2, -3)
-    vent(239, -7, 3)
-    bomb(242, 7, 3)
-    flow(295, 'left', 3)
-    bomb(342, -1.5, 4.4)
-    vent(393, 7, 3.3)
-    vent(393, -7, 3.3)
-    flow(447, 'right', 3)
-    vent(491, 0)
+  let seed = route.seed
+  function random() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+    return seed / 4294967296
+  }
 
-    // Switchbacks. Pairs on opposite banks open a central line between turns.
-    flow(540, 'left', 2, -4)
-    bomb(584, -4)
-    vent(586, -10, 2.8)
-    flow(625, 'right', -4)
-    bomb(627, -7, 3.1)
-    flow(668, 'right', 3)
-    bomb(707, 1, 4.2)
-    flow(750, 'left', -4, -3)
-    flow(750, 'right', -4, -3)
-    vent(791, -2, 4.4)
-    flow(828, 'left', 3)
-    bomb(868, -7, 3.3)
-    bomb(871, 7, 3.3)
-    flow(911, 'right', 3, -4)
-    vent(948, 1, 4)
-    flow(987, 'left', -4)
-    vent(990, 7, 3)
-    bomb(1030, -1)
-    flow(1071, 'left', 2)
+  // Link short runs down one side with a central gap before changing sides.
+  // Even at full tuck the rider only needs to cross six metres per gate.
+  // Give each descent a different mix of flowing lava, vents and falling rocks.
+  const lavaShare = .25 + random() * .24
+  const ventShare = .28 + random() * .44
+  let side = random() < .5 ? -1 : 1
+  let turns = 1
 
-    // Narrow chute. Shorter turns with a choice of lines around the central vents.
-    vent(1107, 0, 3.9)
-    flow(1143, 'right', -4, -3)
-    bomb(1145, -7, 3.2)
-    flow(1180, 'right', 3)
-    bomb(1212, 2, 4.5)
-    vent(1245, -7, 3)
-    bomb(1247, 7, 3.2)
-    flow(1280, 'left', 3, -3)
-    vent(1313, -2, 4.3)
-    flow(1348, 'left', -4)
-    flow(1348, 'right', -4)
-    bomb(1381, 0, 4.1)
-    flow(1414, 'right', 3)
-    vent(1446, 6, 3)
-    bomb(1449, -8, 3)
-    flow(1482, 'left', 2)
-    vent(1515, -1, 4)
-    bomb(1549, -7, 3)
-    bomb(1549, 7, 3)
-    flow(1584, 'right', 3, -3)
-    vent(1617, 0, 4.2)
-
-    // A broad saddle before the last series of tight gates.
-    flow(1665, 'left', -5)
-    bomb(1668, 8, 3.2)
-    vent(1710, -2, 4)
-    flow(1755, 'left', 2, -3)
-    bomb(1798, -7, 3)
-    vent(1801, 7, 3)
-    flow(1843, 'right', 2)
-    bomb(1884, 1, 4.1)
-    flow(1926, 'left', -4, -3)
-    flow(1926, 'right', -4)
-    vent(1965, -1.5, 4)
-    bomb(2001, -3, 4.3)
-    vent(2004, -10, 3)
-    bomb(2040, 7, 3.3)
-    bomb(2042, -7, 3.3)
-    flow(2079, 'right', 3)
-    vent(2116, 2, 4.2)
-    flow(2154, 'right', -4)
-    bomb(2156, -7, 3)
-    flow(2192, 'left', 3, -3)
-    bomb(2229, -1, 4)
-    vent(2266, -7, 3.4)
-    vent(2266, 7, 3.4)
-    flow(2304, 'right', 3)
-    bomb(2341, 2, 4.3)
-    flow(2379, 'left', -4)
-    flow(2379, 'right', -4, -3)
-    vent(2417, -2, 4)
-    flow(2455, 'left', 3)
-  } else {
-    let seed = route.seed
-    function random() {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      return seed / 4294967296
+  // Each special row returns the extra clear slope it needs below it.
+  const specials = {
+    tree(s: number) { add('tree', s, side * 7.5, 5.8, 1.1); return 0 },
+    crack(s: number) { add('crack', s, side * 3.5, 7.2, 2.3); return 0 },
+    avalanche(s: number) { add('avalanche', s, side * 6, 6, 6.5); return 0 },
+    // The jump carries over a pool, so the ramp is also the quick way through.
+    ramp(s: number) {
+      const x = side * (2 + random() * 3)
+      add('ramp', s, x, 2.4, 2.2)
+      add('lava', s + 17, x, 3.6, 3)
+      return 24
+    },
+    skier(s: number) {
+      add('skier', s, side * (1 + random() * 4), .9, 1)
+      if (random() < .3 + .5 * route.difficulty) add('skier', s + 5, -side * (4 + random() * 4), .9, 1)
+      return 34
+    },
+    stranded(s: number) {
+      add('stranded', s, -side * 7.5, 1.9, 1.9)
+      const danger = random() < ventShare ? vent : bomb
+      danger(s + 3, side * 2.5)
+      return 0
+    },
+  }
+  type Special = keyof typeof specials
+  // Deal from a shuffled deck so every run has all of them, in a new order.
+  let deck: Special[] = []
+  function deal() {
+    if (!deck.length) {
+      deck = Object.keys(specials) as Special[]
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]]
+      }
     }
+    return specials[deck.pop()!]
+  }
 
-    // Link short runs down one side with a central gap before changing sides.
-    // Even at full tuck the rider only needs to cross six metres per gate.
-    // Give each descent a different mix of flowing lava, vents and falling rocks.
-    const lavaShare = .25 + random() * .24
-    const ventShare = .28 + random() * .44
-    let side = random() < .5 ? -1 : 1
-    let turns = 1
-    for (let s = 42; s < route.length - 32;) {
-      const pressure = .55 * route.difficulty + .45 * s / route.length
+  // The first descent shows each thing on its own before mixing them.
+  let s = 42
+  if (route.level === 1) {
+    const lessons = [
+      (at: number) => { flow(at, side < 0 ? 'left' : 'right', 1, 4); return 0 },
+      (at: number) => { vent(at, side * 1.5, 4); return 0 },
+      (at: number) => { bomb(at, side * 2); return 0 },
+      specials.ramp, specials.tree, specials.stranded, specials.crack, specials.skier, specials.avalanche,
+    ]
+    for (const lesson of lessons) {
+      s += 45 + lesson(s)
+      side *= -1
+    }
+  }
+
+  while (s < route.length - 32) {
+    const pressure = .55 * route.difficulty + .45 * s / route.length
+    let clear = 0
+    if (s > 42 && random() < .45) {
+      clear = deal()(s)
+      // Unlike a gate, these leave no central gap. Allow more room to cross the whole trail.
+      if (random() < .5) {
+        side *= -1
+        clear += 10
+      }
+    } else {
       const skew = random() < .5 ? -3 : 3
       const bank = side < 0 ? 'left' : 'right'
       const first = random() < ventShare ? vent : bomb
@@ -146,8 +119,8 @@ export function createCourse(): Hazard[] {
         }
         turns--
       }
-      s += Math.round(39.5 - 4.5 * pressure + random() * (3.25 - 2 * pressure))
     }
+    s += clear + Math.round(39.5 - 4.5 * pressure + random() * (3.25 - 2 * pressure))
   }
 
   return hazards.sort((a, b) => a.s - b.s)

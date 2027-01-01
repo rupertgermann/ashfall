@@ -96,10 +96,10 @@ export function createTerrain(scene: THREE.Scene): Effect {
     scene.add(mesh)
     return { geometry: mesh.geometry, index: NaN }
   })
-  let first = NaN, level = route.level
+  let first = NaN, built = route
   function place(s: number) {
-    if (level !== route.level) {
-      level = route.level
+    if (built !== route) {
+      built = route
       first = NaN
       for (const strip of strips) strip.index = NaN
     }

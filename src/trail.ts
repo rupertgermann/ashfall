@@ -4,11 +4,11 @@ import { createRidges } from './ridges.ts'
 import { createPiste } from './piste.ts'
 import { route, type Effect } from './world.ts'
 
-// Only these meshes are baked for the whole route. A retry can reuse all of them.
+// Only these meshes are baked for the whole route.
 export function createTrail(scene: Scene): Effect {
   const group = new Group()
   scene.add(group)
-  let level = 0
+  let built: typeof route | undefined
   let ridges: Effect, basalt: Effect, piste: Effect
   function rebuild() {
     const materials = new Set<Material & { map?: Texture | null }>()
@@ -27,11 +27,11 @@ export function createTrail(scene: Scene): Effect {
     // Keep poles and banners out of the small rear-view camera.
     group.traverse(object => object.layers.enable(1))
     piste = createPiste(group)
-    level = route.level
+    built = route
   }
   return {
     update(frame) {
-      if (level !== route.level) rebuild()
+      if (built !== route) rebuild()
       ridges.update(frame)
       basalt.update(frame)
       if (frame.camera.layers.isEnabled(0)) piste.update(frame)

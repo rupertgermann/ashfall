@@ -11,6 +11,8 @@ import { createProgress } from './progress.ts'
 import { createLava } from './lava.ts'
 import { createVents } from './vents.ts'
 import { createImpacts } from './impacts.ts'
+import { createObstacles } from './obstacles.ts'
+import { createPeople } from './people.ts'
 import { createRider } from './rider.ts'
 import { createSpray } from './spray.ts'
 import { createPlume } from './plume.ts'
@@ -19,8 +21,10 @@ import { createWeather } from './weather.ts'
 import { createAsh } from './ash.ts'
 import { createAshFront } from './ash-front.ts'
 import { createSound } from './sound.ts'
-import { createInterface } from './interface.ts'
+import { createInterface, hitMessages } from './interface.ts'
 import { route, selectLevel, type Frame, type Emit } from './world.ts'
+
+const randomSeed = () => Math.random() * 2 ** 32 >>> 0
 
 async function boot() {
   const canvas = document.querySelector<HTMLCanvasElement>('#mountain')!
@@ -34,7 +38,7 @@ async function boot() {
   const scene = new THREE.Scene()
   scene.fog = new THREE.Fog(0x92a6be, 39, 195)
   const progress = createProgress()
-  selectLevel(progress.unlocked())
+  selectLevel(progress.unlocked(), randomSeed())
   const rider = createPlayer()
   const sound = createSound()
   const frame: Frame = {
@@ -49,11 +53,11 @@ async function boot() {
   // Only the mountain, lights and volcanic effects are shared by both cameras.
   const mirror = createMirror(scene, renderer, scenery)
   const effects = [
-    createVents(scene), createImpacts(scene), createRider(scene),
+    createVents(scene), createImpacts(scene), createObstacles(scene), createPeople(scene), createRider(scene),
     createSpray(scene), createWeather(scene), createAsh(scene)
   ]
-  const ui = createInterface(rider, sound, progress, (menu, level) => {
-    if (level !== route.level) selectLevel(level)
+  const ui = createInterface(rider, sound, progress, (menu, level, newRoute) => {
+    if (newRoute) selectLevel(level, randomSeed())
     accumulator = previous = 0
     frame.runId++
     Object.assign(rider, createPlayer())
@@ -81,13 +85,20 @@ async function boot() {
   const emit: Emit = (name, hazard) => {
     sound.event(name, hazard)
     if (name === 'win') {
-      Object.assign(rider, { air: 0, vy: 0, vx: 0, speed: 0, lean: 0, tuck: 0, invulnerable: 0 })
+      Object.assign(rider, { air: 0, vy: 0, vx: 0, speed: 0, lean: 0, tuck: 0, invulnerable: 0, spin: null })
     } else if (name === 'hit') {
       shake(1)
-      ui.notify(hazard?.kind === 'lava' ? 'Lava burn' : hazard?.kind === 'bomb' ? 'Rock impact' : 'Vent blast')
-    } else if (name === 'land') shake(.36)
+      ui.notify(hitMessages[rider.lastHit!].label)
+    } else if (name === 'ramp') ui.notify(document.body.classList.contains('touch') ? 'Arrow spins. Let go to land' : 'A or D spins. Let go to land')
+    else if (name === 'trick') {
+      const turns = Math.round(Math.abs(rider.spin!))
+      ui.notify((turns ? turns * 360 + '°' : 'Clean air') + ' · Ash +' + (4 + 8 * turns) + ' m', 1.6)
+    } else if (name === 'bail') ui.notify('Sketchy landing')
+    else if (name === 'saved') ui.notify(rider.saved === 1 ? 'Saved! They follow you down' : rider.saved + ' people saved', 1.6)
+    else if (name === 'land') shake(.36)
     else if (name === 'bomb') shake(.39)
-    else if (name === 'vent') shake(.18)
+    else if (name === 'vent' || name === 'crack') shake(.18)
+    else if (name === 'tree' || name === 'avalanche') shake(.39)
   }
   const fixed = 1 / 120
   let accumulator = 0

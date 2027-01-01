@@ -1,6 +1,6 @@
 # Ashfall
 
-Snowboard down an erupting volcano with a wall of ash at your back. Jump over lava, steer around steaming vents and clear the marked impact zones before the rocks land.
+Snowboard down an erupting volcano with a wall of ash at your back. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. No two runs are the same.
 
 **[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4) · [Support](#support)
 
@@ -14,17 +14,24 @@ The rider lowers her goggles as you set off toward the fjord. The rear-view mirr
 
 The ash gap shows how many metres you have left between you and the cloud. A hit knocks you off balance and costs speed. Tuck on clear snow to recover your lead. The cloud accelerates near the finish.
 
+**Red means danger. Cyan is yours to take.**
+
+- Red zones show where a rock, a tree or an avalanche is about to land. Get out of them.
+- Fallen trees and cracks can be jumped or carved around. Avalanches can't be jumped.
+- Cyan ramps launch you over the lava behind them. Steer in the air to spin and let go to land. A clean landing pushes the ash back 4 m, plus 8 m for each full turn. Landing sideways costs speed.
+- Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Others are already fleeing down the trail, so steer around them.
+
 ![The fjord ahead and the eruption in the rear-view mirror](media/descent.jpg)
 
 ## Keep riding
 
-Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Enter** to ride Glacier Pass. Each new route adds 250 m until you reach 5 km at level 11. There’s no final level. The bends and hazards keep changing, the gaps get tighter and the ash gets faster. Tuck on clear stretches, especially in the final quarter.
+Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Enter** to ride Glacier Pass. Each new route adds 250 m until you reach 5 km at level 11. There’s no final level. The gaps get tighter and the ash gets faster. Tuck on clear stretches, especially in the final quarter.
 
 ![The rider waves after reaching safety, with Glacier Pass unlocked](media/escaped.jpg)
 
-The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. A retry or replay keeps the same layout so you can learn the turns. On the title screen, use the arrows to choose an unlocked route.
+The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
-The game saves your highest unlocked level, best time for each route and sound preference in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
+The game saves your highest unlocked level, best time for each level and sound preference in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
 ## Controls
 
@@ -32,7 +39,7 @@ The game saves your highest unlocked level, best time for each route and sound p
 | --- | --- |
 | Start, advance or retry | Enter |
 | Select an unlocked level on the title screen | ← / → |
-| Carve left or right | A / D or ← / → |
+| Carve left or right, spin after a ramp | A / D or ← / → |
 | Jump | Space |
 | Tuck | W or ↑ |
 | Brake | S or ↓ |

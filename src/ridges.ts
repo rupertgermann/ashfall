@@ -22,7 +22,7 @@ function mountains() {
     const mid = center(s)
     for (const side of [-1, 1]) {
       const edge = heightAt(mid + side * 24, s)
-      const seed = side * 9.35 + (route.level === 1 ? 0 : (route.seed % 1024) * .17)
+      const seed = side * 9.35 + (route.seed % 1024) * .17
       const summit = 44 + 19 * noise.noise(s / 80, 0, seed)
       const relief = 27 + 22 * noise.noise(s / 68, 6, seed)
       for (let i = 0; i <= columns; ++i) {
