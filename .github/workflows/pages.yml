@@ -34,6 +34,8 @@ jobs:
           cp -r dist _site
           rm _site/Ashfall.html
           cp media/ashfall.jpg _site/cover.jpg
+          # Release files always download. A copy on the site plays in the browser.
+          curl -sSfL --retry 3 -o _site/gameplay.mp4 https://github.com/rupertgermann/ashfall/releases/download/v2.0.0/ashfall-2.0-readme.mp4
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: _site
