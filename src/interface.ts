@@ -1,6 +1,6 @@
-import { describeLevel, route, type Controls, type Danger, type Rider, type Mode } from './world.ts'
+import { describeDaily, describeLevel, randomSeed, route, today, type Route, type Controls, type Danger, type Rider, type Mode } from './world.ts'
 import type { createSound } from './sound.ts'
-import type { createProgress } from './progress.ts'
+import { runId, type createProgress } from './progress.ts'
 
 // Shown when something hits the rider, and as a tip if that ends the run.
 export const hitMessages: Record<Danger, { label: string, tip: string }> = {
@@ -18,11 +18,13 @@ const clock = (seconds: number) => {
   const tenths = Math.floor(seconds * 10)
   return Math.floor(tenths / 600) + ':' + String(Math.floor(tenths / 10) % 60).padStart(2, '0') + '.' + tenths % 10
 }
+const heading = ({ day, level }: Route) => day ? 'Daily' : 'Level ' + level
+const date = (day: number) => new Date(day * 864e5).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 const metres = (distance: number) => Math.round(distance).toLocaleString('en-US')
 
 export function createInterface(rider: Rider, sound: ReturnType<typeof createSound>,
   progress: ReturnType<typeof createProgress>, stranded: () => number,
-  reset: (menu: boolean, level: number, newRoute: boolean) => void) {
+  reset: (menu: boolean, next?: Route) => void) {
   const keys = new Set<string>()
   const pointers = new Map<number, string>()
   const control: Controls = { steer: 0, brake: false, tuck: false, jump: false }
@@ -38,11 +40,18 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('levels').hidden = highest === 1
     el('introLabel').hidden = highest > 1
     el('selection').textContent = choice.name + ' · ' + metres(choice.length) + ' m'
-    const rescues = progress.mostSaved(selected)
+    const rescues = progress.records(selected).mostSaved
     el('rescues').textContent = rescues ? 'Most saved ' + rescues : ''
     el('prevLevel').toggleAttribute('disabled', selected === 1)
     el('nextLevel').toggleAttribute('disabled', selected === highest)
     el('start').querySelector('span')!.textContent = highest === 1 ? 'Start run' : 'Ride level ' + selected
+  }
+  function showDaily() {
+    const day = today()
+    const { best, mostSaved } = progress.records(runId(describeDaily(day)))
+    el('daily').querySelector('span')!.textContent = 'Daily route · ' + date(day)
+    el('daily').querySelector('small')!.textContent = best
+      ? 'Best ' + clock(best) + (mostSaved ? ' · ' + mostSaved + ' saved' : '') : 'Same for everyone'
   }
 
   function clear() {
@@ -57,10 +66,12 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     mode = rider.mode
     document.body.dataset.mode = mode
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    const label = 'Level ' + route.level + ' · ' + route.name
+    const label = heading(route) + ' · ' + route.name
     if (mode === 'title' || mode === 'riding') {
-      if (mode === 'title') choose(selected)
-      else el('trailLabel').textContent = label
+      if (mode === 'title') {
+        choose(selected)
+        showDaily()
+      } else el('trailLabel').textContent = label
       noteTime = 0
       el('message').textContent = ''
       return
@@ -73,13 +84,16 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('eyebrow').textContent = label
     el('heading').textContent = paused ? 'Paused' : won ? 'Escaped' : 'Buried'
     if (won) {
-      const { record, best, savedRecord, mostSaved } = progress.finish(route.level, rider.time, rider.saved)
-      const next = describeLevel(route.level + 1)
-      selected = next.level
+      const { record, best, savedRecord, mostSaved } = progress.finish(runId(route), rider.time, rider.saved)
       const gap = Math.ceil(rider.ash) + ' m ahead of the ash'
       const rescues = savedRecord ? ' · Rescue\u00a0record' : mostSaved ? ' · Most\u00a0saved\u00a0' + mostSaved : ''
       el('advice').textContent = (record ? 'Personal best · ' + gap : 'Fastest run ' + clock(best)) + rescues
-      el('upNext').textContent = 'Level ' + next.level + ' · ' + next.name + ' · ' + metres(next.length) + ' m'
+      if (route.day) el('upNext').textContent = 'Next daily route in ' + Math.ceil(24 - Date.now() / 36e5 % 24) + ' h'
+      else {
+        const next = describeLevel(route.level + 1)
+        selected = next.level
+        el('upNext').textContent = heading(next) + ' · ' + next.name + ' · ' + metres(next.length) + ' m'
+      }
     } else {
       el('advice').textContent = paused ? 'Red means danger. Cyan ramps and beacons are yours to take.' : tip
     }
@@ -87,18 +101,36 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('finishTime').textContent = clock(rider.time)
     el('hits').textContent = String(rider.hits)
     el('saved').textContent = rider.saved + '/' + stranded()
-    el('again').querySelector('span')!.textContent = paused ? 'Resume' : won ? 'Next level' : 'Try again'
+    el('again').querySelector('span')!.textContent = paused ? 'Resume' : !won ? 'Try again' : route.day ? 'Ride again' : 'Next level'
     el('reset').textContent = won ? 'Replay' : 'Restart'
+    el('reset').hidden = won && route.day > 0
+    el('share').hidden = !el('reset').hidden
+    el('share').textContent = 'Share'
   }
-  function restart(menu = false, level = route.level) {
+  // Phones open their share menu. Computers copy the text, ready to paste into a post.
+  async function share() {
+    const text = 'Ashfall daily route · ' + date(route.day) + ' 🌋\n'
+      + 'Escaped in ' + clock(rider.time) + ' with ' + rider.saved + ' of ' + stranded() + ' people saved\n'
+      + 'https://rupertgermann.github.io/ashfall/'
+    try {
+      if (document.body.classList.contains('touch') && navigator.share) return await navigator.share({ text })
+      await navigator.clipboard.writeText(text)
+      el('share').textContent = 'Copied'
+    } catch (error) {
+      // Closing the share menu is not a failure.
+      if ((error as Error).name !== 'AbortError') el('share').textContent = 'Sharing failed'
+    }
+  }
+  function restart(menu = false, level = route.level, day = route.day) {
     if (changing) return
     if (!menu) sound.unlock()
-    if (!menu) selected = level
-    // Every run gets a new route. The title screen already shows a fresh one.
-    const newRoute = rider.mode !== 'title' || level !== route.level
+    if (!menu && !day) selected = level
+    // Every run of a level gets a new route. The title screen already shows a fresh one.
+    const newRoute = day ? day !== route.day : rider.mode !== 'title' || level !== route.level
+    const next = day ? describeDaily(day) : describeLevel(level, randomSeed())
     function start() {
       changing = false
-      reset(menu, level, newRoute)
+      reset(menu, newRoute ? next : undefined)
       mode = undefined
       showMode()
     }
@@ -107,11 +139,10 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     // Let the browser paint the route name before baking the next mountain.
     changing = true
     clear()
-    const next = describeLevel(level)
     const loading = el('loading')
     loading.classList.add('switching')
     loading.querySelector('span')!.textContent = next.name
-    loading.querySelector('small')!.textContent = 'Level ' + level + ' · ' + metres(next.length) + ' m'
+    loading.querySelector('small')!.textContent = heading(next) + ' · ' + metres(next.length) + ' m'
     requestAnimationFrame(() => {
       start()
       // The first render of the new route uploads its meshes to the GPU.
@@ -164,18 +195,21 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
   })
   function advance() {
     if (rider.mode === 'paused') pause()
-    else restart(false, rider.mode === 'title' || rider.mode === 'won' ? selected : route.level)
+    else if (rider.mode === 'title' || rider.mode === 'won' && !route.day) restart(false, selected, 0)
+    else restart()
   }
   el('prevLevel').onclick = () => choose(selected - 1)
   el('nextLevel').onclick = () => choose(selected + 1)
   el('start').onclick = advance
   el('again').onclick = advance
-  el('menu').onclick = () => restart(true)
+  el('menu').onclick = () => restart(true, selected, 0)
+  el('daily').onclick = () => restart(false, 0, today())
   el('reset').onclick = () => restart()
+  el('share').onclick = share
   el('pause').onclick = pause
   fullscreen.onclick = toggleScreen
-  // Return keyboard input to the game after clicking an icon with the pointer.
-  document.querySelectorAll('nav button, #levels button').forEach(button => button.addEventListener('click', event => {
+  // Return keyboard input to the game after clicking one of these with the pointer.
+  document.querySelectorAll('nav button, #levels button, #share').forEach(button => button.addEventListener('click', event => {
     if ((event as MouseEvent).detail > 0) (button as HTMLElement).blur()
   }))
   if (navigator.maxTouchPoints > 0) document.body.classList.add('touch')

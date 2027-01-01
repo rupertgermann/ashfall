@@ -22,9 +22,7 @@ import { createAsh } from './ash.ts'
 import { createAshFront } from './ash-front.ts'
 import { createSound } from './sound.ts'
 import { createInterface, hitMessages } from './interface.ts'
-import { route, selectLevel, type Frame, type Emit } from './world.ts'
-
-const randomSeed = () => Math.random() * 2 ** 32 >>> 0
+import { route, selectLevel, selectRoute, randomSeed, type Frame, type Emit } from './world.ts'
 
 async function boot() {
   const canvas = document.querySelector<HTMLCanvasElement>('#mountain')!
@@ -57,8 +55,8 @@ async function boot() {
     createSpray(scene), createWeather(scene), createAsh(scene)
   ]
   const stranded = () => frame.hazards.filter(h => h.kind === 'stranded').length
-  const ui = createInterface(rider, sound, progress, stranded, (menu, level, newRoute) => {
-    if (newRoute) selectLevel(level, randomSeed())
+  const ui = createInterface(rider, sound, progress, stranded, (menu, next) => {
+    if (next) selectRoute(next)
     accumulator = previous = 0
     frame.runId++
     Object.assign(rider, createPlayer())

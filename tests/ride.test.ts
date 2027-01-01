@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test, { afterEach } from 'node:test'
 import { createCourse } from '../src/course.ts'
 import { createPlayer, step } from '../src/physics.ts'
-import { BOMB_DELAY, BOMB_DURATION, VENT_DELAY, VENT_DURATION, LENGTH, center, selectLevel } from '../src/world.ts'
+import { BOMB_DELAY, BOMB_DURATION, VENT_DELAY, VENT_DURATION, LENGTH, center, describeDaily, selectLevel, selectRoute } from '../src/world.ts'
 import type { Controls, EventName, Hazard, Rider } from '../src/world.ts'
 
 afterEach(() => { selectLevel(1) })
@@ -104,6 +104,15 @@ test('each run of a level gets a new route with every kind of hazard', () => {
   for (const course of courses) assert.equal(new Set(course.map(h => h.kind)).size, 9)
 })
 
+test('the daily route is the same all day and different the next', () => {
+  const layout = (day: number) => {
+    selectRoute(describeDaily(day))
+    return createCourse().map(h => [h.kind, h.s, h.x])
+  }
+  assert.deepEqual(layout(20819), layout(20819))
+  assert.notDeepEqual(layout(20819), layout(20820))
+})
+
 test('the ash catches a coasting rider sooner as difficulty increases at 5 km', () => {
   const caughtAt = (level: number) => {
     selectLevel(level)
@@ -154,6 +163,13 @@ for (const level of [2, 11, 100]) {
     for (const seed of seeds) checkCleanRun(level, seed)
   })
 }
+
+test('daily routes can be ridden cleanly', () => {
+  for (let day = 20819; day < 20859; day++) {
+    const { level, seed } = describeDaily(day)
+    checkCleanRun(level, seed)
+  }
+})
 
 // Ride over a ramp at 10 m and steer for `turn` seconds of the flight.
 function jumpRamp(turn: number) {
