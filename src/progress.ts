@@ -23,13 +23,17 @@ export function createProgress(store: () => Pick<Storage, 'getItem' | 'setItem'>
     const level = read('unlocked')
     return Number.isSafeInteger(level) && level > 0 ? level : 1
   }
-  function finish(level: number, time: number) {
+  // Only people who make it down with the rider count towards the rescue record.
+  const mostSaved = (level: number) => read('saved.' + level)
+  function finish(level: number, time: number, saved: number) {
     if (level >= unlocked()) write('unlocked', level + 1)
     const key = 'best.' + level
     const previous = read(key)
     const record = !previous || time < previous
     if (record) write(key, time)
-    return { record, best: record ? time : previous }
+    const savedRecord = saved > mostSaved(level)
+    if (savedRecord) write('saved.' + level, saved)
+    return { record, best: record ? time : previous, savedRecord, mostSaved: mostSaved(level) }
   }
-  return { unlocked, finish }
+  return { unlocked, mostSaved, finish }
 }

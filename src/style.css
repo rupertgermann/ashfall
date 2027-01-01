@@ -79,6 +79,7 @@ body:is([data-mode="paused"],[data-mode="title"]) #keys { display: flex }
 #levels button:disabled { opacity: .43; cursor: default }
 #levels button:hover:enabled { background: var(--glacier); color: var(--ink) }
 #levels svg { width: 56%; stroke-width: 2.5 }
+#rescues { display: block; font-size: .85em; color: var(--ice) }
 h1, h2, #loading span, .speed strong {
   font: 400 min(13.45vw, 23vh) / 1 var(--display); transform: skewX(-10deg); transform-origin: 50% 70%;
   margin: .094em 0 .11em -.008em; letter-spacing: -.025em; color: #faf9ef; text-transform: uppercase;

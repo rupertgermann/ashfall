@@ -21,7 +21,8 @@ const clock = (seconds: number) => {
 const metres = (distance: number) => Math.round(distance).toLocaleString('en-US')
 
 export function createInterface(rider: Rider, sound: ReturnType<typeof createSound>,
-  progress: ReturnType<typeof createProgress>, reset: (menu: boolean, level: number, newRoute: boolean) => void) {
+  progress: ReturnType<typeof createProgress>, stranded: () => number,
+  reset: (menu: boolean, level: number, newRoute: boolean) => void) {
   const keys = new Set<string>()
   const pointers = new Map<number, string>()
   const control: Controls = { steer: 0, brake: false, tuck: false, jump: false }
@@ -37,6 +38,8 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('levels').hidden = highest === 1
     el('introLabel').hidden = highest > 1
     el('selection').textContent = choice.name + ' · ' + metres(choice.length) + ' m'
+    const rescues = progress.mostSaved(selected)
+    el('rescues').textContent = rescues ? 'Most saved ' + rescues : ''
     el('prevLevel').toggleAttribute('disabled', selected === 1)
     el('nextLevel').toggleAttribute('disabled', selected === highest)
     el('start').querySelector('span')!.textContent = highest === 1 ? 'Start run' : 'Ride level ' + selected
@@ -70,11 +73,12 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('eyebrow').textContent = label
     el('heading').textContent = paused ? 'Paused' : won ? 'Escaped' : 'Buried'
     if (won) {
-      const { record, best } = progress.finish(route.level, rider.time)
+      const { record, best, savedRecord, mostSaved } = progress.finish(route.level, rider.time, rider.saved)
       const next = describeLevel(route.level + 1)
       selected = next.level
       const gap = Math.ceil(rider.ash) + ' m ahead of the ash'
-      el('advice').textContent = record ? 'Personal best · ' + gap : 'Fastest run ' + clock(best)
+      const rescues = savedRecord ? ' · Rescue\u00a0record' : mostSaved ? ' · Most\u00a0saved\u00a0' + mostSaved : ''
+      el('advice').textContent = (record ? 'Personal best · ' + gap : 'Fastest run ' + clock(best)) + rescues
       el('upNext').textContent = 'Level ' + next.level + ' · ' + next.name + ' · ' + metres(next.length) + ' m'
     } else {
       el('advice').textContent = paused ? 'Red means danger. Cyan ramps and beacons are yours to take.' : tip
@@ -82,7 +86,7 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     el('distance').textContent = metres(rider.s) + ' m'
     el('finishTime').textContent = clock(rider.time)
     el('hits').textContent = String(rider.hits)
-    el('saved').textContent = String(rider.saved)
+    el('saved').textContent = rider.saved + '/' + stranded()
     el('again').querySelector('span')!.textContent = paused ? 'Resume' : won ? 'Next level' : 'Try again'
     el('reset').textContent = won ? 'Replay' : 'Restart'
   }

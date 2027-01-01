@@ -56,7 +56,8 @@ async function boot() {
     createVents(scene), createImpacts(scene), createObstacles(scene), createPeople(scene), createRider(scene),
     createSpray(scene), createWeather(scene), createAsh(scene)
   ]
-  const ui = createInterface(rider, sound, progress, (menu, level, newRoute) => {
+  const stranded = () => frame.hazards.filter(h => h.kind === 'stranded').length
+  const ui = createInterface(rider, sound, progress, stranded, (menu, level, newRoute) => {
     if (newRoute) selectLevel(level, randomSeed())
     accumulator = previous = 0
     frame.runId++
@@ -94,7 +95,7 @@ async function boot() {
       const turns = Math.round(Math.abs(rider.spin!))
       ui.notify((turns ? turns * 360 + '°' : 'Clean air') + ' · Ash +' + (4 + 8 * turns) + ' m', 1.6)
     } else if (name === 'bail') ui.notify('Sketchy landing')
-    else if (name === 'saved') ui.notify(rider.saved === 1 ? 'Saved! They follow you down' : rider.saved + ' people saved', 1.6)
+    else if (name === 'saved') ui.notify(rider.saved + ' of ' + stranded() + ' saved' + (rider.saved === 1 ? ' · They follow you' : ''), 1.6)
     else if (name === 'land') shake(.36)
     else if (name === 'bomb') shake(.39)
     else if (name === 'vent' || name === 'crack') shake(.18)

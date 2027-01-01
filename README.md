@@ -30,7 +30,7 @@ The ash gap shows how many metres you have left between you and the cloud. A hit
 - Red zones show where a rock, a tree or an avalanche is about to land. Get out of them.
 - Fallen trees and cracks can be jumped or carved around. Avalanches can't be jumped.
 - Cyan ramps launch you over the lava behind them. Steer in the air to spin and let go to land. A clean landing pushes the ash back 4 m, plus 8 m for each full turn. Landing sideways costs speed.
-- Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Others are already fleeing down the trail, so steer around them.
+- Cyan beacons mark stranded people. Ride through to save them and they follow you to the finish. Each level remembers the most people you brought down. Others are already fleeing down the trail, so steer around them.
 
 ![The fjord ahead and the eruption in the rear-view mirror](media/descent.jpg)
 
@@ -42,7 +42,7 @@ Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Ente
 
 The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
-The game saves your highest unlocked level, best time for each level and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
+The game saves your highest unlocked level, best time and most people saved for each level, and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
 ## Controls
 
