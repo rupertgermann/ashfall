@@ -2,7 +2,7 @@ import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 
 const unit = (v: number) => Math.min(1, Math.max(0, v))
 // Each run plays the next one.
-const tracks = ['/redline.mp3', '/slipstream.mp3', '/faultline.mp3']
+const tracks = ['redline.mp3', 'slipstream.mp3', 'faultline.mp3']
 const pan = (dx: number) => Math.tanh(dx / 8)
 
 async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
@@ -38,7 +38,7 @@ function buildMix(ctx: AudioContext) {
   const bus = gain(master)
   const volcano = gain(bus)
   const music = tracks.map(url => ({ url, output: gain(bus), loaded: false }))
-  void playLoop(ctx, volcano, '/eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
+  void playLoop(ctx, volcano, 'eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
 
   const noise = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -101,7 +101,8 @@ function buildMix(ctx: AudioContext) {
       const playing = riding && !musicMuted && i === track
       if (playing && !song.loaded) {
         song.loaded = true
-        void playLoop(ctx, song.output, song.url).catch(() => { /* Keep the game effects. */ })
+        // Keep the game effects when the connection drops and try again a little later.
+        void playLoop(ctx, song.output, song.url).catch(() => { setTimeout(() => { song.loaded = false }, 5000) })
       }
       song.output.gain.setTargetAtTime(playing ? .71 : 0, now, riding ? .12 : .35)
     })
@@ -223,7 +224,7 @@ export function createPlayback() {
   if (session) return (on: boolean) => { session.type = on ? 'playback' : 'auto' }
   if (!navigator.maxTouchPoints || !navigator.vendor.startsWith('Apple')) return () => {}
   // Before iOS 16.4 only a playing media element lifts the mute.
-  const silence = new Audio('/silence.mp3')
+  const silence = new Audio('silence.mp3')
   silence.loop = true
   return (on: boolean) => {
     if (on) void silence.play().catch(() => { /* The next tap on start or resume retries. */ })
@@ -259,6 +260,6 @@ export function createSound() {
     unlock, event,
     setMuted(value: boolean) { muted = value; sync() },
     setMusicMuted(value: boolean) { musicMuted = value },
-    update(frame: Frame) { mix?.update(frame, musicMuted) },
+    update(frame: Frame) { mix?.update(frame, muted || musicMuted) },
   }
 }

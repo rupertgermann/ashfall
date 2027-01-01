@@ -28,8 +28,8 @@ async function boot() {
   const canvas = document.querySelector<HTMLCanvasElement>('#mountain')!
   const loader = new THREE.TextureLoader()
   const views = Promise.all([
-    '/caldera.webp', '/ash.webp', '/fjord.webp', '/glacier.webp',
-    '/sunlit.webp', '/cinder.webp', '/aurora.webp',
+    'caldera.webp', 'ash.webp', 'fjord.webp', 'glacier.webp',
+    'sunlit.webp', 'cinder.webp', 'aurora.webp',
   ].map(url => loader.loadAsync(url)))
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false })
   const { camera, update: positionCamera, shake } = createCamera()
