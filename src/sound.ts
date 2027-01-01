@@ -216,13 +216,31 @@ function buildMix(ctx: AudioContext) {
   return { update, event, master }
 }
 
+// The silent switch on iPhones mutes Web Audio unless the page counts as media playback.
+// Call the result with true while the game is audible. Claiming it stops music from other apps.
+export function createPlayback() {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
+  if (session) return (on: boolean) => { session.type = on ? 'playback' : 'auto' }
+  if (!navigator.maxTouchPoints || !navigator.vendor.startsWith('Apple')) return () => {}
+  // Before iOS 16.4 only a playing media element lifts the mute.
+  const silence = new Audio('/silence.mp3')
+  silence.loop = true
+  return (on: boolean) => {
+    if (on) void silence.play().catch(() => { /* The next tap on start or resume retries. */ })
+    else silence.pause()
+  }
+}
+
 export function createSound() {
+  const setPlayback = createPlayback()
   let ctx: AudioContext | undefined
   let mix: ReturnType<typeof buildMix> | undefined
   let muted = false, musicMuted = false
   function sync() {
     if (!ctx || !mix) return
-    mix.master.gain.setTargetAtTime(muted || document.hidden ? 0 : .62, ctx.currentTime, .02)
+    const audible = !muted && !document.hidden
+    setPlayback(audible)
+    mix.master.gain.setTargetAtTime(audible ? .62 : 0, ctx.currentTime, .02)
   }
   function unlock() {
     if (!window.AudioContext) return
@@ -230,8 +248,8 @@ export function createSound() {
       ctx = new AudioContext()
       mix = buildMix(ctx)
       document.addEventListener('visibilitychange', sync)
-      sync()
     }
+    sync()
     if (ctx.state !== 'running') void ctx.resume().catch(() => {})
   }
   const event: Emit = (name, hazard) => {
