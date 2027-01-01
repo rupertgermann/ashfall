@@ -42,7 +42,7 @@ Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Ente
 
 The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
-The game saves your highest unlocked level, best time for each level and sound preference in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
+The game saves your highest unlocked level, best time for each level and sound preferences in browser storage. When storage is unavailable, you can still unlock and replay levels until you close or reload the page.
 
 ## Controls
 
@@ -57,7 +57,8 @@ The game saves your highest unlocked level, best time for each level and sound p
 | Look back | Hold Q |
 | Pause or resume | Esc or P |
 | Restart | R |
-| Toggle sound | M |
+| Toggle all sound | M |
+| Toggle music | N |
 | Toggle full screen | F |
 
 On touchscreens, hold an arrow to carve and use the buttons on the right to brake, tuck or jump. Hold the eye button to look uphill.
@@ -74,7 +75,7 @@ Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local addr
 
 Three.js renders Ashley, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md).
 
-The instrumental track [Redline](public/redline.mp3) plays during each run. YuE2 generated it locally in Remiqora. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
+Two instrumental tracks take turns from run to run: [Redline](public/redline.mp3) brings punk and nu metal, [Slipstream](public/slipstream.mp3) techno and house. YuE2 generated both locally in Remiqora. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
 
 The preview cuts between highlights of actual gameplay with scripted keyboard input. The build includes the Three.js and font licenses in `dist/THIRD-PARTY-NOTICES.txt` and in the standalone file.
 

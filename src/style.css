@@ -51,7 +51,7 @@ nav { position: fixed; right: max(3vw, 20px, env(safe-area-inset-right)); top: v
 }
 .tool svg { width: 51% }
 .tool:hover { background: var(--glacier); color: var(--ink); border-color: var(--ice) }
-#sound:not([aria-pressed=true]) .muted, #sound[aria-pressed=true] .volume,
+#sound:not([aria-pressed=true]) .muted, #music:not([aria-pressed=true]) .muted, #sound[aria-pressed=true] .volume,
 #fullscreen:not([aria-pressed=true]) .collapse, #fullscreen[aria-pressed=true] .expand,
 body:not([data-mode="riding"]) #pause, body[data-mode="loading"] nav { display: none }
 #intro, #hud, #result, #keys, #touch { display: none }
@@ -281,6 +281,8 @@ body[data-mode="lost"] #reset, body:not([data-mode="won"]) #upNext { display: no
 }
 @media (max-width: 425px) {
   #keys span:last-child { display: none }
+  /* Four buttons would cover the end of the progress bar. */
+  body[data-mode="riding"] #fullscreen { display: none }
   .touch .dashboard { left: 4vw }
   .touch .gap { min-width: 8.1em }
 }

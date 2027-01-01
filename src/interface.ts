@@ -27,11 +27,8 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
   const control: Controls = { steer: 0, brake: false, tuck: false, jump: false }
   const jumpKeys = ['Space', 'KeyJ']
   const actions = ['KeyA','KeyD','KeyS','KeyW','KeyQ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',...jumpKeys]
-  let jump = false, muted = false, noteTime = 0, mode: Mode | undefined
+  let jump = false, noteTime = 0, mode: Mode | undefined
   let selected = route.level, changing = false
-  try {
-    muted = localStorage.getItem('ashfall.muted') === 'true'
-  } catch { /* Sound is on by default. */ }
 
   function choose(level: number) {
     const highest = progress.unlocked()
@@ -124,19 +121,30 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     } else if (rider.mode === 'riding') rider.mode = 'paused'
     showMode()
   }
-  function syncSound() {
-    sound.setMuted(muted)
-    const b = el('sound')
-    b.setAttribute('aria-pressed', String(muted))
-    b.title = (muted ? 'Unmute' : 'Mute') + ' sound (M)'
-    b.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound')
+  // Wires a mute button, remembers the choice and returns the toggle for its shortcut key.
+  function muteButton(id: 'sound' | 'music', key: string, stored: string, apply: (muted: boolean) => void) {
+    const button = el(id)
+    let muted = false
+    try { muted = localStorage.getItem(stored) === 'true' } catch { /* On by default. */ }
+    function sync() {
+      apply(muted)
+      const label = (muted ? 'Unmute ' : 'Mute ') + id
+      button.setAttribute('aria-pressed', String(muted))
+      button.setAttribute('aria-label', label)
+      button.title = label + ' (' + key + ')'
+    }
+    function toggle() {
+      muted = !muted
+      sync()
+      if (!muted) sound.unlock()
+      try { localStorage.setItem(stored, String(muted)) } catch { /* In-memory preference only. */ }
+    }
+    button.onclick = toggle
+    sync()
+    return toggle
   }
-  function toggleSound() {
-    muted = !muted
-    syncSound()
-    if (!muted) sound.unlock()
-    try { localStorage.setItem('ashfall.muted', String(muted)) } catch { /* In-memory preference only. */ }
-  }
+  const toggleSound = muteButton('sound', 'M', 'ashfall.muted', sound.setMuted)
+  const toggleMusic = muteButton('music', 'N', 'ashfall.musicMuted', sound.setMusicMuted)
   const fullscreen = el('fullscreen')
   fullscreen.hidden = !document.fullscreenEnabled
   function toggleScreen() {
@@ -161,9 +169,7 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
   el('menu').onclick = () => restart(true)
   el('reset').onclick = () => restart()
   el('pause').onclick = pause
-  el('sound').onclick = toggleSound
   fullscreen.onclick = toggleScreen
-  syncSound()
   // Return keyboard input to the game after clicking an icon with the pointer.
   document.querySelectorAll('nav button, #levels button').forEach(button => button.addEventListener('click', event => {
     if ((event as MouseEvent).detail > 0) (button as HTMLElement).blur()
@@ -189,10 +195,11 @@ export function createInterface(rider: Rider, sound: ReturnType<typeof createSou
     if (e.metaKey || e.ctrlKey || e.altKey || !mode || changing) return
     const code = e.code
     if (e.target instanceof HTMLButtonElement && (code === 'Space' || code === 'Enter')) return
-    if (actions.includes(code) || ['Escape','KeyP','KeyF','KeyR','KeyM','Enter'].includes(code)) e.preventDefault()
+    if (actions.includes(code) || ['Escape','KeyP','KeyF','KeyR','KeyM','KeyN','Enter'].includes(code)) e.preventDefault()
     if (e.repeat) return
     if (mode === 'title' && (code === 'ArrowLeft' || code === 'ArrowRight')) choose(selected + (code === 'ArrowLeft' ? -1 : 1))
     else if (code === 'KeyM') toggleSound()
+    else if (code === 'KeyN') toggleMusic()
     else if (code === 'KeyF') toggleScreen()
     else if (code === 'Escape' || code === 'KeyP') pause()
     else if (code === 'KeyR' && mode !== 'title') restart()

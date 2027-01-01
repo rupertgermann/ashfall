@@ -1,6 +1,8 @@
 import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 
 const unit = (v: number) => Math.min(1, Math.max(0, v))
+// Each run plays the next one.
+const tracks = ['/redline.mp3', '/slipstream.mp3']
 const pan = (dx: number) => Math.tanh(dx / 8)
 
 async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
@@ -35,9 +37,8 @@ function buildMix(ctx: AudioContext) {
   const master = gain(ctx.destination)
   const bus = gain(master)
   const volcano = gain(bus)
-  const music = gain(bus)
+  const music = tracks.map(url => ({ url, output: gain(bus), loaded: false }))
   void playLoop(ctx, volcano, '/eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
-  void playLoop(ctx, music, '/redline.mp3').catch(() => { /* Keep the game effects. */ })
 
   const noise = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -78,8 +79,10 @@ function buildMix(ctx: AudioContext) {
   const steam = bed(3300, 3)
   let x = 0
   let s = 0
+  let run = -1
+  let track = -1
 
-  function update({ rider, hazards, t, lookBack }: Frame) {
+  function update({ rider, hazards, t, lookBack, runId }: Frame, musicMuted: boolean) {
     x = rider.x
     s = rider.s
     const riding = rider.mode === 'riding'
@@ -90,7 +93,18 @@ function buildMix(ctx: AudioContext) {
     const gust = .9 + .1 * Math.sin(t * 3 + Math.sin(t))
     const now = ctx.currentTime
     bus.gain.setTargetAtTime(rider.mode === 'paused' ? .09 : 1, now, .055)
-    music.gain.setTargetAtTime(riding ? .5 : 0, now, riding ? .12 : .35)
+    if (riding && run !== runId) {
+      run = runId
+      track = (track + 1) % music.length
+    }
+    music.forEach((song, i) => {
+      const playing = riding && !musicMuted && i === track
+      if (playing && !song.loaded) {
+        song.loaded = true
+        void playLoop(ctx, song.output, song.url).catch(() => { /* Keep the game effects. */ })
+      }
+      song.output.gain.setTargetAtTime(playing ? .71 : 0, now, riding ? .12 : .35)
+    })
     volcano.gain.setTargetAtTime(.55 + .17 * danger, now, .3)
     ash(.16 + danger * .48 + (lookBack ? .28 : 0), 105 + danger * 45 + (lookBack ? 65 : 0))
     wind((.06 + speed * speed * .29) * gust, 250 + speed * 380, -.18 * rider.lean)
@@ -205,7 +219,7 @@ function buildMix(ctx: AudioContext) {
 export function createSound() {
   let ctx: AudioContext | undefined
   let mix: ReturnType<typeof buildMix> | undefined
-  let muted = false
+  let muted = false, musicMuted = false
   function sync() {
     if (!ctx || !mix) return
     mix.master.gain.setTargetAtTime(muted || document.hidden ? 0 : .62, ctx.currentTime, .02)
@@ -226,6 +240,7 @@ export function createSound() {
   return {
     unlock, event,
     setMuted(value: boolean) { muted = value; sync() },
-    update(frame: Frame) { mix?.update(frame) },
+    setMusicMuted(value: boolean) { musicMuted = value },
+    update(frame: Frame) { mix?.update(frame, musicMuted) },
   }
 }
