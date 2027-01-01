@@ -2,4 +2,9 @@ node_modules
 dist
 .DS_Store
 .vite
-/media/ashfall.mp4
+# Local recordings, song drafts and exports. Only the README images in media/ are tracked.
+/*.mp4
+/media/*.mp4
+/media/*.mp3
+/media/*.wav
+/media/*.html
