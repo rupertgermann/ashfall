@@ -82,7 +82,8 @@ function buildMix(ctx: AudioContext) {
   let run = -1
   let track = -1
 
-  function update({ rider, hazards, t, lookBack, runId }: Frame, musicMuted: boolean) {
+  // `volume` is the music volume from 0 to 1. `preview` plays it outside a run while the player adjusts it.
+  function update({ rider, hazards, t, lookBack, runId }: Frame, volume: number, preview: boolean) {
     x = rider.x
     s = rider.s
     const riding = rider.mode === 'riding'
@@ -92,19 +93,20 @@ function buildMix(ctx: AudioContext) {
     const danger = riding ? unit(1 - rider.ash / 45) : 0
     const gust = .9 + .1 * Math.sin(t * 3 + Math.sin(t))
     const now = ctx.currentTime
-    bus.gain.setTargetAtTime(rider.mode === 'paused' ? .09 : 1, now, .055)
+    bus.gain.setTargetAtTime(rider.mode === 'paused' && !preview ? .09 : 1, now, .055)
     if (riding && run !== runId) {
       run = runId
       track = (track + 1) % music.length
     }
     music.forEach((song, i) => {
-      const playing = riding && !musicMuted && i === track
+      const playing = (riding || preview) && volume > 0 && i === Math.max(0, track)
       if (playing && !song.loaded) {
         song.loaded = true
         // Keep the game effects when the connection drops and try again a little later.
         void playLoop(ctx, song.output, song.url).catch(() => { setTimeout(() => { song.loaded = false }, 5000) })
       }
-      song.output.gain.setTargetAtTime(playing ? .71 : 0, now, riding ? .12 : .35)
+      // Squared, because loudness is heard that way. The default of .8 leaves room to go louder.
+      song.output.gain.setTargetAtTime(playing ? 1.1 * volume ** 2 : 0, now, riding || preview ? .12 : .35)
     })
     volcano.gain.setTargetAtTime(.55 + .17 * danger, now, .3)
     ash(.16 + danger * .48 + (lookBack ? .28 : 0), 105 + danger * 45 + (lookBack ? 65 : 0))
@@ -236,7 +238,7 @@ export function createSound() {
   const setPlayback = createPlayback()
   let ctx: AudioContext | undefined
   let mix: ReturnType<typeof buildMix> | undefined
-  let muted = false, musicMuted = false
+  let muted = false, musicVolume = 0, previewUntil = 0
   function sync() {
     if (!ctx || !mix) return
     const audible = !muted && !document.hidden
@@ -259,7 +261,8 @@ export function createSound() {
   return {
     unlock, event,
     setMuted(value: boolean) { muted = value; sync() },
-    setMusicMuted(value: boolean) { musicMuted = value },
-    update(frame: Frame) { mix?.update(frame, muted || musicMuted) },
+    setMusicVolume(value: number) { musicVolume = value },
+    previewMusic() { previewUntil = performance.now() + 2000 },
+    update(frame: Frame) { mix?.update(frame, muted ? 0 : musicVolume, performance.now() < previewUntil) },
   }
 }
