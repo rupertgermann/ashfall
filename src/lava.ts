@@ -281,7 +281,7 @@ export function createLava(scene: THREE.Scene): Effect {
   })
 
   let course: ReturnType<typeof build> | undefined
-  let level = 0
+  let built: typeof route | undefined
   const surface = new THREE.Mesh(new THREE.BufferGeometry(), magma)
   const reflection = new THREE.Mesh(new THREE.BufferGeometry(), glow)
   const particles = new THREE.Points(new THREE.BufferGeometry(), spray)
@@ -289,8 +289,8 @@ export function createLava(scene: THREE.Scene): Effect {
   return {
     update({ t, rider, hazards, lookBack }) {
       time.value = t
-      if (!course || level !== route.level) {
-        level = route.level
+      if (!course || built !== route) {
+        built = route
         surface.geometry.dispose()
         reflection.geometry.dispose()
         particles.geometry.dispose()

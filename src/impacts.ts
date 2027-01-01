@@ -2,11 +2,12 @@ import * as THREE from 'three'
 import { BOMB_DELAY, BOMB_DURATION, heightAt, type Effect, type Frame, type Hazard } from './world.ts'
 import { smokeTexture } from './smoke.ts'
 
-// The warning and scorch mark share one patch, projected onto the snow once per target.
-function groundPatch() {
-  const age = { value: 0 }
+// The red warning zone is shared by everything that strikes from above or the side.
+// Age runs from -delay to 0 at the strike, then drives the scorch mark of a rock.
+export function groundPatch(warningTime = BOMB_DELAY) {
+  const age = { value: 0 }, size = { value: new THREE.Vector2() }
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 24, 24), new THREE.ShaderMaterial({
-    uniforms: { age, duration: { value: BOMB_DURATION }, delay: { value: BOMB_DELAY } },
+    uniforms: { age, size, duration: { value: BOMB_DURATION }, delay: { value: warningTime } },
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     vertexShader: `
       varying vec2 p;
@@ -17,6 +18,7 @@ function groundPatch() {
     fragmentShader: `
       varying vec2 p;
       uniform float age, duration, delay;
+      uniform vec2 size;
       float hash(vec2 p) {
         vec3 v = fract(p.xyx * vec3(.1031,.103,.0973));
         v += dot(v,v.yzx + 33.33);
@@ -33,15 +35,17 @@ function groundPatch() {
         if (age < 0.) {
           float phase = 1. + age / delay;
           float pulse = .5 + .5*sin(phase*(16.+phase*17.));
-          float d = abs(r-.96);
-          float angle = atan(p.y,p.x) * 1.90986;
-          float segment = smoothstep(.06,.13,abs(fract(angle+.12*age)-.5));
-          float rim = (1.-smoothstep(.058,.096,d))*segment;
-          float inner = 1.-smoothstep(.0,.045,abs(r-.95*phase));
-          float haze = exp(-8.*d);
-          vec3 color = mix(vec3(1.,.026,.003),vec3(1.,.53,.042),rim*pulse+.26*inner);
-          float a = .27*(1.-smoothstep(.9,1.,r)) + .53*haze + .88*rim + .45*inner;
-          gl_FragColor = vec4(color, min(1.,a)*smoothstep(0.,.07,phase));
+          // Black and red hazard tape fills the zone. A shadow swells until the strike.
+          float d = abs(r-.93);
+          float inside = 1.-smoothstep(.94,.97,r);
+          float tape = smoothstep(-.12,.12,sin(3.6*dot(p*size,vec2(.7,.7))));
+          float rim = 1.-smoothstep(.05,.075,d);
+          float shadow = 1.-smoothstep(.45,1.,r/(.12+.78*phase));
+          vec3 color = mix(vec3(.03,.004,.006),vec3(.78,.012,.008),tape);
+          color = mix(color,vec3(.008,.002,.004),.9*shadow);
+          color = mix(color,mix(vec3(1.,.01,.006),vec3(1.,.62,.5),pulse),rim);
+          float a = max(max(.74*inside,rim),.5*exp(-9.*max(0.,r-.95)));
+          gl_FragColor = vec4(color, a*smoothstep(0.,.07,phase));
         } else {
           float n = .56*noise(4.*p) + .29*noise(14.*p) + .15*noise(53.*p);
           float edge = r + .54*(n-.5);
@@ -59,6 +63,7 @@ function groundPatch() {
   }))
   mesh.renderOrder = 1
   function place(h: Hazard) {
+    size.value.set(h.rx, h.rs)
     const { position, uv } = mesh.geometry.attributes
     for (let i = 0; i < position.count; i++) {
       const x = h.x + (uv.getX(i) - .5) * 2.8 * h.rx
@@ -72,10 +77,12 @@ function groundPatch() {
 }
 
 // A shallow chase camera can hide the entire ground ring behind a snowdrift.
-// Mark the lateral limits and the impact point on a vertical slice of the slope.
+// Stand a flashing warning triangle on the impact point, between posts at the lateral limits.
+// Nothing here may point down the trail, or it reads as a ramp.
 function warning(age: THREE.IUniform<number>) {
+  const halfWidth = { value: 1 }
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,1,16,1), new THREE.ShaderMaterial({
-    uniforms: { age },
+    uniforms: { age, halfWidth },
     transparent: true, depthWrite: false,
     vertexShader: `
       varying vec2 p;
@@ -84,32 +91,43 @@ function warning(age: THREE.IUniform<number>) {
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
       }`,
     fragmentShader: `
-      uniform float age;
+      uniform float age, halfWidth;
       varying vec2 p;
+      // Signed distance in metres to a triangle standing on its base, half a side wide.
+      float triangle(vec2 q, float side) {
+        const float k = 1.7320508;
+        q = vec2(abs(q.x)-side, q.y+side/k);
+        if (q.x+k*q.y > 0.) q = vec2(q.x-k*q.y,-k*q.x-q.y)*.5;
+        q.x -= clamp(q.x,-2.*side,0.);
+        return -length(q)*sign(q.y);
+      }
       void main() {
-        float x = abs(p.x);
-        float pulse = .5+.5*cos(age*(15.+age*3.));
-        float y = p.y+.065*pulse;
-        float chevron = y-.34-.76*x;
-        float d = max(x-.245,min(abs(chevron),abs(chevron-.185))-.046);
-        float beam = abs(x-.97);
+        float flash = step(0.,sin(age*(14.+age*3.)));
+        vec2 m = vec2(p.x*halfWidth, p.y*5.2-2.1);
+        float sign = triangle(m,1.35)-.24;
+        float bar = length(vec2(m.x,m.y-clamp(m.y,.04,.72)))-.16;
+        float mark = min(bar,length(m-vec2(0.,-.44))-.18);
+        float beam = abs(abs(p.x)-.97);
         float side = (1.-smoothstep(.008,.025,beam))*(1.-smoothstep(.10,.64,p.y));
-        float glow = (exp(-beam*28.)+.25)*exp(-6.*p.y);
-        float a = max(side,glow) + .42*exp(-22.*max(d,0.));
-        vec3 c = mix(vec3(1.,.026,.001), vec3(1.,.35,.007), side);
-        c = mix(c, vec3(.14,.004,.001), 1.-smoothstep(.012,.036,d));
-        c = mix(c, vec3(1.,.065+.16*pulse,.002), 1.-smoothstep(-.012,.003,d));
-        c = mix(c, vec3(1.,.76,.18), 1.-smoothstep(-.036,-.018,d));
-        gl_FragColor = vec4(c, max(1.-smoothstep(.016,.038,d),min(a,1.)));
+        float glow = (exp(-beam*28.)+.3)*exp(-6.*p.y);
+        vec3 c = mix(vec3(1.,.012,.004),vec3(1.,.2,.1),side);
+        float plate = 1.-smoothstep(-.015,.015,sign);
+        float face = 1.-smoothstep(-.24,-.2,sign);
+        c = mix(c,mix(vec3(.9,.006,.004),vec3(1.,.9,.8),flash),plate);
+        c = mix(c,mix(vec3(.02,.002,.004),vec3(.85,.006,.004),flash),face);
+        c = mix(c,vec3(1.,.95,.88),1.-smoothstep(-.015,.015,mark));
+        float a = max(plate,min(max(side,glow)+.5*exp(-5.*max(sign,0.)),1.));
+        gl_FragColor = vec4(c,a);
         #include <colorspace_fragment>
       }`
   }))
   mesh.renderOrder = 2
   function place(h: Hazard) {
+    halfWidth.value = h.rx
     const { position, uv } = mesh.geometry.attributes
     for (let i = 0; i < position.count; i++) {
       const x = h.x + (uv.getX(i)-.5)*2.2*h.rx
-      position.setXYZ(i, x, heightAt(x,h.s) + uv.getY(i)*3.1, -h.s)
+      position.setXYZ(i, x, heightAt(x,h.s) + uv.getY(i)*5.2, -h.s)
     }
     position.needsUpdate = true
     mesh.geometry.computeBoundingSphere()
@@ -167,7 +185,7 @@ function boulder() {
 }
 
 // Instanced RGBA vertex colors allow each plume to fade independently.
-function batch(geometry: THREE.BufferGeometry, material: THREE.MeshBasicMaterial, capacity: number) {
+export function batch(geometry: THREE.BufferGeometry, material: THREE.MeshBasicMaterial, capacity: number) {
   const colors = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4)
   geometry.setAttribute('color', colors)
   const mesh = new THREE.InstancedMesh(geometry, material, capacity)

@@ -21,7 +21,7 @@ const html = source('/index.html')
     const js = source(path).replace(/\/[\w-]+\.(?:webp|mp3)\b/g, embed).replace(/<\/script/gi, '<\\/script')
     return '<script type="module">' + js + '</script>'
   })
-if (html.includes('/assets/') || html.split('data:image/webp').length !== 8 || !html.includes('data:audio/mpeg')) {
+if (html.includes('/assets/') || html.match(/data:image\/webp/g)?.length !== 7 || html.match(/data:audio\/mpeg/g)?.length !== 4) {
   throw Error('Standalone game still has external assets')
 }
 writeFileSync('dist/Ashfall.html', html)

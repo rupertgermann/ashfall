@@ -1,14 +1,16 @@
 import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 
 const unit = (v: number) => Math.min(1, Math.max(0, v))
+// Each run plays the next one.
+const tracks = ['/redline.mp3', '/slipstream.mp3', '/faultline.mp3']
 const pan = (dx: number) => Math.tanh(dx / 8)
 
-// Crossfade the tail into the intro, then wrap to the end of the intro.
-async function eruption(ctx: AudioContext, output: AudioNode) {
-  const response = await fetch('/eruption.mp3')
+async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
+  const response = await fetch(url)
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) return
   const buffer = await ctx.decodeAudioData(await response.arrayBuffer())
-  const fade = Math.floor(Math.min(buffer.sampleRate * 1.5, buffer.length / 4))
+  // Only the eruption needs a crossfade. The music is already cut to the beat.
+  const fade = Math.floor(Math.min(buffer.sampleRate * crossfade, buffer.length / 4))
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
     const data = buffer.getChannelData(ch)
     for (let i = 0; i < fade; i++) {
@@ -35,7 +37,8 @@ function buildMix(ctx: AudioContext) {
   const master = gain(ctx.destination)
   const bus = gain(master)
   const volcano = gain(bus)
-  void eruption(ctx, volcano).catch(() => { /* The synthesized rumble also works offline. */ })
+  const music = tracks.map(url => ({ url, output: gain(bus), loaded: false }))
+  void playLoop(ctx, volcano, '/eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
 
   const noise = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
   for (let ch = 0; ch < 2; ch++) {
@@ -76,8 +79,10 @@ function buildMix(ctx: AudioContext) {
   const steam = bed(3300, 3)
   let x = 0
   let s = 0
+  let run = -1
+  let track = -1
 
-  function update({ rider, hazards, t, lookBack }: Frame) {
+  function update({ rider, hazards, t, lookBack, runId }: Frame, musicMuted: boolean) {
     x = rider.x
     s = rider.s
     const riding = rider.mode === 'riding'
@@ -88,6 +93,18 @@ function buildMix(ctx: AudioContext) {
     const gust = .9 + .1 * Math.sin(t * 3 + Math.sin(t))
     const now = ctx.currentTime
     bus.gain.setTargetAtTime(rider.mode === 'paused' ? .09 : 1, now, .055)
+    if (riding && run !== runId) {
+      run = runId
+      track = (track + 1) % music.length
+    }
+    music.forEach((song, i) => {
+      const playing = riding && !musicMuted && i === track
+      if (playing && !song.loaded) {
+        song.loaded = true
+        void playLoop(ctx, song.output, song.url).catch(() => { /* Keep the game effects. */ })
+      }
+      song.output.gain.setTargetAtTime(playing ? .71 : 0, now, riding ? .12 : .35)
+    })
     volcano.gain.setTargetAtTime(.55 + .17 * danger, now, .3)
     ash(.16 + danger * .48 + (lookBack ? .28 : 0), 105 + danger * 45 + (lookBack ? 65 : 0))
     wind((.06 + speed * speed * .29) * gust, 250 + speed * 380, -.18 * rider.lean)
@@ -97,7 +114,7 @@ function buildMix(ctx: AudioContext) {
     let rock = 0, rockPan = 0, hiss = 0, hissPan = 0
     if (riding) {
       for (const h of hazards) {
-        if (h.age < 0 || h.hit || h.s < s - h.rs || h.kind === 'lava') continue
+        if (h.age < 0 || h.hit || h.s < s - h.rs || h.kind !== 'bomb' && h.kind !== 'vent') continue
         const delay = h.kind === 'bomb' ? BOMB_DELAY : VENT_DELAY
         if (h.age >= delay) continue
         const intensity = (.1 + .9 * h.age / delay) / (1 + Math.abs(h.x - x) * .045)
@@ -158,6 +175,34 @@ function buildMix(ctx: AudioContext) {
         burst(320, 52, 1.25, 2.3, -.66, .72)
         burst(230, 68, 1, 2.1, .64, .89)
         break
+      case 'warn':
+        // Wood creaks, ice splinters or the bank starts to rumble.
+        if (h!.kind === 'tree') for (let i = 0; i < 4; i++) burst(900 - i * 90, 420, .5 * near, .16, p, i * .26)
+        else if (h!.kind === 'crack') for (let i = 0; i < 5; i++) burst(3800, 900, .4 * near, .09, p, i * .15)
+        else if (h!.kind === 'avalanche') burst(70, 190, 1.9 * near, 1.9, p)
+        break
+      case 'tree':
+      case 'crack':
+        burst(420, 60, 1.3 * near, .7, p)
+        burst(2600, 500, .5 * near, .35, p)
+        break
+      case 'avalanche':
+        burst(240, 75, 2.2 * near, 2.1, p)
+        burst(1500, 380, .8 * near, 1.8, p)
+        break
+      case 'ramp':
+        burst(500, 3200, .6, .55, 0)
+        break
+      case 'trick':
+        burst(900, 6200, .5, .5, 0)
+        burst(1400, 7600, .4, .45, 0, .13)
+        break
+      case 'saved':
+        for (let i = 0; i < 3; i++) burst(1200 * 1.3 ** i, 1500 * 1.3 ** i, .45, .22, p, i * .11)
+        break
+      case 'bail':
+        burst(1800, 240, .7, .6, 0)
+        break
       case 'near':
         burst(1900, 220, .38, .52, p)
         break
@@ -174,7 +219,7 @@ function buildMix(ctx: AudioContext) {
 export function createSound() {
   let ctx: AudioContext | undefined
   let mix: ReturnType<typeof buildMix> | undefined
-  let muted = false
+  let muted = false, musicMuted = false
   function sync() {
     if (!ctx || !mix) return
     mix.master.gain.setTargetAtTime(muted || document.hidden ? 0 : .62, ctx.currentTime, .02)
@@ -195,6 +240,7 @@ export function createSound() {
   return {
     unlock, event,
     setMuted(value: boolean) { muted = value; sync() },
-    update(frame: Frame) { mix?.update(frame) },
+    setMusicMuted(value: boolean) { musicMuted = value },
+    update(frame: Frame) { mix?.update(frame, musicMuted) },
   }
 }

@@ -236,7 +236,7 @@ export function createVents(scene: THREE.Scene): Effect {
   const lava = lavaMaterial()
   const rock = basaltMaterial(lava.uniforms.faults.value)
   const craters = new Map<number, ReturnType<typeof makeCrater>>()
-  let cachedLevel = route.level
+  let built = route
   const clouds = makeClouds(scene, lava.uniforms.uTime)
   const drops = makeEjecta(lava.uniforms.faults.value)
   drops.setColorAt(0, new THREE.Color())
@@ -260,15 +260,15 @@ export function createVents(scene: THREE.Scene): Effect {
   }
 
   return { update({ hazards, rider, t, quality }) {
-    // Hazard IDs are stable across retries but can refer to new positions on another level.
-    if (cachedLevel !== route.level) {
+    // Hazard IDs refer to new positions on another route.
+    if (built !== route) {
       for (const { rim, pool } of craters.values()) {
         scene.remove(rim, pool)
         rim.geometry.dispose()
         pool.geometry.dispose()
       }
       craters.clear()
-      cachedLevel = route.level
+      built = route
     }
     lava.uniforms.uTime.value = t
     drops.count = clouds.mesh.count = 0

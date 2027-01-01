@@ -57,7 +57,7 @@ export function createLight(scene: THREE.Scene, renderer: THREE.WebGLRenderer): 
       let strength = 0
       for (const h of hazards) {
         const d = h.s - rider.s
-        if (d < -13 || d > 16) continue
+        if (d < -13 || d > 16 || h.kind !== 'lava' && h.kind !== 'vent' && h.kind !== 'bomb') continue
         const dx = h.x - rider.x
         const age = h.age - (h.kind === 'vent' ? VENT_DELAY : BOMB_DELAY)
         const blast = age < 0 ? 0 : Math.exp(-age * (h.kind === 'vent' ? 1.25 : 3.2))

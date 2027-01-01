@@ -3,9 +3,8 @@ import type { Scene, PerspectiveCamera } from 'three'
 const regions = ['Crater', 'Glacier', 'Sunlit', 'Cinder', 'Aurora']
 const trails = ['Ridge', 'Pass', 'Bowl', 'Chute', 'Spine', 'Basin', 'Traverse', 'Gully']
 
-export function describeLevel(level: number) {
+export function describeLevel(level: number, seed = Math.imul(level, 0x9e3779b1) >>> 0) {
   const i = level - 1
-  const seed = Math.imul(level, 0x9e3779b1) >>> 0
   const mood = i % regions.length
   return {
     level, seed, mood, difficulty: i / (i + 5),
@@ -15,12 +14,13 @@ export function describeLevel(level: number) {
 }
 
 // Coordinates are metres. All surface samples and the physics step share the
-// active descent. Switch it before building the meshes and hazards for a level.
+// active descent. Switch it before building the meshes and hazards for a run.
+// Every selection makes a new route object, so meshes compare it to know when to rebuild.
 export let route = describeLevel(1)
 export let LENGTH = route.length
 let bend = 0, sweep = 0, roll = 0
-export function selectLevel(level: number) {
-  route = describeLevel(level)
+export function selectLevel(level: number, seed?: number) {
+  route = describeLevel(level, seed)
   LENGTH = route.length
   bend = (route.seed & 255) / 255 * Math.PI * 2
   sweep = (route.seed >>> 8 & 255) / 255 * Math.PI * 2
@@ -33,7 +33,6 @@ export const SUMMIT = { x: -145, y: 657, z: 1380 } as const
 export const CAMERA_FAR = 9400
 export const ERUPTION_SCALE = SUMMIT.z / 420
 export function center(s: number) {
-  if (route.level === 1) return 4.7 * Math.sin(s * .025) + 3.8 * Math.sin(s * .012) - 2.8 * Math.sin(s * .044)
   // Start every trail on the same launch lip, then fan out across the slope.
   return Math.min(1, Math.abs(s) / 68) * (
     (5.2 + 1.8 * route.difficulty) * Math.sin(s * .024 + bend)
@@ -48,7 +47,8 @@ export function heightAt(x: number, s: number) {
     + .0016 * d * d + edge * edge * (.027 + .012 * Math.cos(s * .12 + x * .17))
 }
 export type Mode = 'title' | 'riding' | 'paused' | 'lost' | 'won'
-export type Kind = 'lava' | 'vent' | 'bomb'
+export type Danger = 'lava' | 'vent' | 'bomb' | 'tree' | 'crack' | 'avalanche' | 'skier'
+export type Kind = Danger | 'ramp' | 'stranded'
 export type Hazard = {
   id: number
   kind: Kind
@@ -56,16 +56,18 @@ export type Hazard = {
   s: number
   rx: number // x radius of ellipse
   rs: number // downhill radius
-  hit: boolean
+  hit: boolean // already struck the rider, or already saved
   age: number // seconds since trigger. -1 until triggered, lava always dangerous
 }
 export type Controls = { steer: number, tuck: boolean, brake: boolean, jump: boolean }
 export type Rider = {
   x: number, s: number, speed: number, vx: number, air: number, vy: number, lean: number,
   tuck: number, ash: number, invulnerable: number, time: number,
-  hits: number, lastHit: Kind | null, mode: Mode
+  hits: number, lastHit: Danger | null, saved: number, mode: Mode
+  spin: number | null // signed turns since leaving a ramp. null outside a ramp jump
 }
 export type EventName = 'jump' | 'land' | 'hit' | 'vent' | 'bomb' | 'win' | 'lose' | 'start' | 'near' | 'eruption'
+  | 'warn' | 'tree' | 'crack' | 'avalanche' | 'ramp' | 'trick' | 'bail' | 'saved'
 export type Emit = (event: EventName, hazard?: Hazard) => void
 export type Frame = {
   scene: Scene, camera: PerspectiveCamera, rider: Rider, hazards: Hazard[],
@@ -79,3 +81,14 @@ export const VENT_DELAY = 1.65
 export const BOMB_DELAY = 2.0
 export const VENT_DURATION = 2.0
 export const BOMB_DURATION = 1.45
+export const TREE_DELAY = 1.5
+export const CRACK_DELAY = 1.1
+export const AVALANCHE_DELAY = 1.7
+export const AVALANCHE_DURATION = 2.4
+
+// An avalanche waits up on the bank, then sweeps down to rest at h.x.
+export function hazardX(h: Hazard) {
+  if (h.kind !== 'avalanche') return h.x
+  const t = Math.max(0, Math.min(1, (h.age - AVALANCHE_DELAY) / .9))
+  return h.x + Math.sign(h.x - center(h.s)) * 14 * (1 - t * t * (3 - 2 * t))
+}

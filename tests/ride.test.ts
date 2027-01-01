@@ -94,15 +94,14 @@ test('courses grow to 5 km and keep changing after that', () => {
   assert.notDeepEqual(layout(), first)
 })
 
-test('retrying a level restores the same route with fresh hazards', () => {
-  selectLevel(5)
-  const hazards = createCourse()
-  const pristine = structuredClone(hazards)
-  ride(hazards)
-  assert.notDeepEqual(hazards, pristine)
-  selectLevel(1)
-  selectLevel(5)
-  assert.deepEqual(createCourse(), pristine)
+test('each run of a level gets a new route with every kind of hazard', () => {
+  const courses = [7, 8].map(seed => {
+    selectLevel(1, seed)
+    return createCourse()
+  })
+  const layout = (course: Hazard[]) => course.map(h => [h.kind, h.s, h.x])
+  assert.notDeepEqual(layout(courses[0]), layout(courses[1]))
+  for (const course of courses) assert.equal(new Set(course.map(h => h.kind)).size, 9)
 })
 
 test('the ash catches a coasting rider sooner as difficulty increases at 5 km', () => {
@@ -116,8 +115,8 @@ test('the ash catches a coasting rider sooner as difficulty increases at 5 km', 
   assert.ok(caughtAt(100) < caughtAt(11))
 })
 
-function checkCleanRun(level: number) {
-  selectLevel(level)
+function checkCleanRun(level: number, seed: number) {
+  selectLevel(level, seed)
   const hazards = createCourse()
   const lanes = [0, -6, 6, -9, 9]
   let controls = idle
@@ -126,9 +125,9 @@ function checkCleanRun(level: number) {
     // Hold each keypress for 100 ms instead of correcting on every physics step.
     if (frame++ % 12) return controls
     // Look for a clear line through the next row, preferring the middle of the trail.
-    const row = hazards.filter(h => h.s + h.rs + 1 >= rider.s && h.s < rider.s + 24)
+    const row = hazards.filter(h => h.kind !== 'stranded' && h.s + h.rs + 1 >= rider.s && h.s < rider.s + 24)
     const lane = lanes.find(x => row.every(h => Math.abs(center(h.s) + x - h.x) >= h.rx + 2))
-    assert.ok(lane !== undefined, `no clear lane at ${rider.s}m`)
+    assert.ok(lane !== undefined, `no clear lane at ${rider.s}m, seed ${seed}`)
     const error = center(rider.s) + lane - rider.x
     const steer = Math.abs(error) > .7 ? Math.sign(error) : 0
     controls = { ...idle, steer, tuck: level > 1 && !steer && rider.ash < 55 }
@@ -137,14 +136,57 @@ function checkCleanRun(level: number) {
   assert.equal(r.hits, 0, hazards.filter(h => h.hit).map(h => `${h.kind} at ${h.s}m`).join(', '))
   assert.equal(r.mode, 'won')
   assert.equal(r.s, LENGTH)
-  for (const kind of ['vent', 'bomb']) {
+  for (const kind of ['vent', 'bomb', 'tree', 'crack', 'avalanche']) {
     assert.equal(events.filter(e => e === kind).length, hazards.filter(h => h.kind === kind).length)
   }
   assert.equal(events.at(-1), 'win')
 }
 
-test('level one can be ridden cleanly with steering alone', () => checkCleanRun(1))
+// Routes are random, so sample enough of them to trust the generator.
+const seeds = Array.from({ length: 40 }, (_, i) => Math.imul(i + 1, 0x9e3779b1) >>> 0)
+
+test('level one can be ridden cleanly with steering alone', () => {
+  for (const seed of seeds) checkCleanRun(1, seed)
+})
 
 for (const level of [2, 11, 100]) {
-  test(`level ${level} can be ridden cleanly by tucking on straights`, () => checkCleanRun(level))
+  test(`level ${level} can be ridden cleanly by tucking on straights`, () => {
+    for (const seed of seeds) checkCleanRun(level, seed)
+  })
 }
+
+// Ride over a ramp at 10 m and steer for `turn` seconds of the flight.
+function jumpRamp(turn: number) {
+  const ramp = obstacle('ramp', 10)
+  let airborne = 0
+  return ride([ramp], r => {
+    if (r.spin !== null) airborne += 1 / 120
+    return { ...idle, steer: r.spin !== null && airborne < turn ? 1 : 0 }
+  }, 2.5)
+}
+
+test('landing a full turn off a ramp pushes the ash further back than a straight jump', () => {
+  const straight = jumpRamp(0), full = jumpRamp(.6), double = jumpRamp(1.2)
+  for (const { events } of [straight, full, double]) assert.ok(events.includes('trick'))
+  assert.ok(full.r.ash > straight.r.ash + 6)
+  assert.ok(double.r.ash > full.r.ash + 6)
+})
+
+test('landing sideways costs speed and earns nothing', () => {
+  const straight = jumpRamp(0), late = jumpRamp(9)
+  assert.ok(late.events.includes('bail') && !late.events.includes('trick'))
+  assert.ok(late.r.ash < straight.r.ash)
+})
+
+test('riding past a stranded person saves them without a hit', () => {
+  const { r, events } = ride([obstacle('stranded', 10)], undefined, 1)
+  assert.equal(r.saved, 1)
+  assert.equal(r.hits, 0)
+  assert.equal(events.filter(e => e === 'saved').length, 1)
+})
+
+test('a fleeing skier can be hit or jumped', () => {
+  assert.equal(ride([obstacle('skier', 25)], undefined, 4).r.hits, 1)
+  const jumped = ride([obstacle('skier', 25)], r => ({ ...idle, jump: r.time > 1.3 && r.time < 1.31 }), 4)
+  assert.equal(jumped.r.hits, 0)
+})

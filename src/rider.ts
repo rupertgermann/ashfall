@@ -2,10 +2,10 @@ import {
   BoxGeometry, BufferGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial,
   DataTexture, DynamicDrawUsage, RepeatWrapping, LinearFilter, LinearMipmapLinearFilter,
   Vector3, Quaternion, CatmullRomCurve3, TubeGeometry, SphereGeometry, Object3D,
-  MeshBasicMaterial, PlaneGeometry, CanvasTexture, type Scene,
+  MeshBasicMaterial, PlaneGeometry, CanvasTexture,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { createFace } from './face.ts'
+import { createFace, type FaceLook } from './face.ts'
 import { heightAt, type Effect, type Rider } from './world.ts'
 
 const cyan = 0x02dfe5, glacier = 0x75fff9, teal = 0x0293b7, deep = 0x074b79
@@ -16,23 +16,44 @@ const tau = Math.PI * 2
 type Point = [number, number, number]
 type Ring = [y: number, width: number, depth: number, color: number, z?: number, x?: number]
 
+// Maps a color the parts are built with to the one to use instead.
+type Dye = Map<number, number>
+const jacketColors = [cyan, teal, deep], trimColors = [glacier, frost], shellColors = [rubber, coal, slate, weave]
+const hairColors = [0x803119, 0xd67a42, 0x7d3019, 0x6a2e19, 0xb75c2d, 0x883519, 0xa34821, 0xd57336, 0x82351b, 0xf59852, 0x632616]
+const lensColors = [0xff8024, 0xffc532, 0xffed96, 0xff7812, 0xe2330c, 0x9f2141, 0x421f38]
+
+// How one of the other people differs from the heroine. Colors are hex.
+export type Look = {
+  jacket: number, trim: number, pants: number, hat: number, board: number, lens: number, hair: number
+  face: FaceLook
+  height: number, girth: number // relative to the heroine
+  beanie: boolean, braid: boolean, beard: boolean, pack: boolean
+  goofy: boolean // rides and waves mirrored
+  tempo: number // waving speed
+}
+
+// Repaint a family of shades around `to`, keeping how much lighter or darker each one is than `from`.
+function shades(family: number[], from: number, to: number): [number, number][] {
+  const brightness = (hex: number) => { const c = new Color(hex); return .3 * c.r + .6 * c.g + .1 * c.b }
+  return family.map(hex => [hex, new Color(to).multiplyScalar(Math.min(1.6, brightness(hex) / brightness(from))).getHex()])
+}
+
 // Bake each rigid part into a single indexed mesh, including all its trim and hardware.
 class Part {
   private p: number[] = []
   private n: number[] = []
-  private c: number[] = []
+  private c: { hex: number, gain: number }[] = []
   private i: number[] = []
 
   add(g: BufferGeometry, tint: number | ((v: Vector3, i: number) => number), gain = 1) {
     const off = this.p.length / 3
-    const v = new Vector3(), color = new Color()
+    const v = new Vector3()
     const { position, normal } = g.attributes
     for (let k = 0; k < position.count; k++) {
       v.fromBufferAttribute(position, k)
       this.p.push(v.x, v.y, v.z)
       this.n.push(normal.getX(k), normal.getY(k), normal.getZ(k))
-      color.setHex(typeof tint === 'number' ? tint : tint(v, k))
-      this.c.push(color.r * gain, color.g * gain, color.b * gain)
+      this.c.push({ hex: typeof tint === 'number' ? tint : tint(v, k), gain })
     }
     const idx = g.index
     for (let k = 0; k < (idx?.count ?? position.count); k++) this.i.push(off + (idx ? idx.getX(k) : k))
@@ -76,11 +97,13 @@ class Part {
     this.add(g, (_, i) => rings[Math.floor(i / count)][3])
   }
 
-  mount(parent: Object3D, material: MeshStandardMaterial) {
+  mount(parent: Object3D, material: MeshStandardMaterial, dye?: Dye) {
     const g = new BufferGeometry()
+    const color = new Color()
+    const colors = this.c.flatMap(({ hex, gain }) => color.setHex(dye?.get(hex) ?? hex).multiplyScalar(gain).toArray())
     g.setAttribute('position', new Float32BufferAttribute(this.p, 3))
     g.setAttribute('normal', new Float32BufferAttribute(this.n, 3))
-    g.setAttribute('color', new Float32BufferAttribute(this.c, 3))
+    g.setAttribute('color', new Float32BufferAttribute(colors, 3))
     if (material.map) {
       const uv = []
       for (let k = 0; k < this.p.length; k += 3) {
@@ -155,30 +178,11 @@ function boot() {
   return b
 }
 
-function jacket() {
-  const b = new Part()
-  b.loft([
-    [.126, 0, 0, coal], [-.101, .209, .168, deep], [-.087, .216, .176, teal],
-    [-.063, .217, .174, cyan], [.004, .198, .148, cyan], [.028, .197, .149, glacier],
-    [.047, .18, .139, teal], [.083, .175, .142, cyan], [.117, .16, .128, teal],
-    [.173, .154, .12, cyan], [.223, .169, .131, glacier], [.239, .167, .133, cyan],
-    [.31, .189, .151, cyan, -.013], [.39, .196, .143, cyan, -.007], [.449, .199, .124, glacier],
-    [.489, .176, .111, frost], [.505, .111, .084, teal], [.51, 0, 0, deep],
-  ], 1, 24, .085)
-  b.loft([[.125, .165, .132, rubber], [.137, .167, .133, coal], [.178, .165, .131, slate], [.18, .158, .129, rubber]])
-  b.cord(deep, .006, [0, .041, -.171], [0, .086, -.152], [0, .21, -.136], [0, .33, -.171], [0, .5, -.107])
-  for (const q of [-1, 1]) {
-    b.cord(coal, .026, [q * .103, .34, .138], [q * .137, .495, .056], [q * .14, .48, -.063], [q * .107, .337, -.143], [q * .147, .169, -.059])
-    b.box(rubber, [q * .117, .376, -.133], [.056, .085, .022], .009, .13, -q * .17)
-    b.cord(deep, .004, [q * .157, .183, .022], [q * .179, .32, .033], [q * .174, .435, .062])
-    b.cord(teal, .004, [q * .153, .065, -.094], [q * .145, .092, -.091], [q * .139, .119, -.067])
-  }
-  b.box(slate, [0, .156, -.132], [.074, .041, .018], .006)
-  b.box(steel, [0, .156, -.143], [.044, .017, .007], .003)
+// Climbing pack with chest strap, compression webbing, top haul loop and tool loops.
+function climbingPack(b: Part) {
   b.cord(weave, .01, [-.116, .352, -.146], [0, .35, -.17], [.116, .352, -.146])
   b.box(rubber, [.02, .35, -.17], [.039, .026, .016])
   b.box(glacier, [.02, .35, -.18], [.013, .018, .006])
-  // Climbing pack with compression webbing, top haul loop and tool loops.
   b.box(rubber, [0, .302, .15], [.284, .397, .133], .055, .045)
   b.box(coal, [0, .31, .192], [.255, .36, .144], .062, .046)
   b.box(slate, [0, .298, .236], [.204, .257, .079], .036, .045)
@@ -195,6 +199,29 @@ function jacket() {
     b.box(frost, [q * .012, .396, .275], [.009, .041, .005], .002, 0, q * .61)
     b.box(cyan, [q * .079, .15, .253], [.016, .045, .012], .004, .38, q * .12)
   }
+}
+
+function jacket(pack: boolean) {
+  const b = new Part()
+  b.loft([
+    [.126, 0, 0, coal], [-.101, .209, .168, deep], [-.087, .216, .176, teal],
+    [-.063, .217, .174, cyan], [.004, .198, .148, cyan], [.028, .197, .149, glacier],
+    [.047, .18, .139, teal], [.083, .175, .142, cyan], [.117, .16, .128, teal],
+    [.173, .154, .12, cyan], [.223, .169, .131, glacier], [.239, .167, .133, cyan],
+    [.31, .189, .151, cyan, -.013], [.39, .196, .143, cyan, -.007], [.449, .199, .124, glacier],
+    [.489, .176, .111, frost], [.505, .111, .084, teal], [.51, 0, 0, deep],
+  ], 1, 24, .085)
+  b.loft([[.125, .165, .132, rubber], [.137, .167, .133, coal], [.178, .165, .131, slate], [.18, .158, .129, rubber]])
+  b.cord(deep, .006, [0, .041, -.171], [0, .086, -.152], [0, .21, -.136], [0, .33, -.171], [0, .5, -.107])
+  for (const q of [-1, 1]) {
+    if (pack) b.cord(coal, .026, [q * .103, .34, .138], [q * .137, .495, .056], [q * .14, .48, -.063], [q * .107, .337, -.143], [q * .147, .169, -.059])
+    if (pack) b.box(rubber, [q * .117, .376, -.133], [.056, .085, .022], .009, .13, -q * .17)
+    b.cord(deep, .004, [q * .157, .183, .022], [q * .179, .32, .033], [q * .174, .435, .062])
+    b.cord(teal, .004, [q * .153, .065, -.094], [q * .145, .092, -.091], [q * .139, .119, -.067])
+  }
+  b.box(slate, [0, .156, -.132], [.074, .041, .018], .006)
+  b.box(steel, [0, .156, -.143], [.044, .017, .007], .003)
+  if (pack) climbingPack(b)
   // Gathered hood over the shoulder harness.
   b.loft([[.407, .078, .08, teal, .086], [.445, .13, .112, teal, .082],
     [.471, .163, .135, cyan, .062], [.498, .169, .157, glacier, .03],
@@ -213,12 +240,37 @@ export function boardYaw(rider: Rider) {
   const heading = Math.atan2(rider.vx, Math.max(rider.speed, 9))
   const speed = Math.min(1, Math.max(0, (rider.speed - 12) / 8))
   const jump = Math.min(1, rider.air * 1.65)
-  return .4 + pushOff(rider) * (.32 + .43 * speed - heading - .13 * rider.lean + .22 * rider.tuck - .33 * jump)
+  const spin = -(rider.spin ?? 0) * tau
+  return .4 + spin + pushOff(rider) * (.32 + .43 * speed - heading - .13 * rider.lean + .22 * rider.tuck - .33 * jump)
 }
 
-function helmet() {
+// A full beard along the jaw, with a moustache. Leaves the mouth free.
+function beard(b: Part) {
+  b.oval(0x883519, [0, -.049, -.101], [.064, .036, .046])
+  for (const q of [-1, 1]) {
+    b.oval(0x803119, [q * .055, -.027, -.083], [.037, .037, .044])
+    b.oval(0x6a2e19, [q * .086, .014, -.062], [.02, .05, .032])
+    b.cord(0x883519, .008, [q * .004, .016, -.154], [q * .022, .014, -.15], [q * .038, .002, -.137])
+  }
+}
+
+// Ribbed knit hat with a bobble.
+function beanie(b: Part) {
+  b.loft([[.086, .104, .117, coal], [.088, .119, .134, glacier], [.108, .124, .139, glacier],
+    [.128, .123, .138, glacier], [.131, .117, .132, slate], [.165, .114, .129, slate],
+    [.198, .099, .112, slate], [.224, .072, .082, slate], [.243, .036, .042, slate], [.248, 0, 0, slate]], .5, 40)
+  b.oval(glacier, [0, .262, 0], [.041, .039, .041])
+  b.cord(0x803119, .011, [.07, .09, -.105], [.03, .101, -.13], [-.03, .101, -.13], [-.07, .09, -.105])
+}
+
+function helmet(look?: Look) {
   const b = new Part()
   b.oval(coal, [0, -.024, .012], [.089, .119, .084])
+  if (look?.beard) beard(b)
+  if (look?.beanie) {
+    beanie(b)
+    return b
+  }
   b.oval(rubber, [0, .106, -.013], [.105, .106, .108])
   b.loft([[.098, .099, .11, rubber], [.105, .121, .137, rubber],
     [.11, .125, .142, slate], [.128, .126, .145, coal], [.166, .119, .137, coal],
@@ -234,10 +286,12 @@ function helmet() {
   b.cord(0x7d3019, .012, [.042, .118, -.131], [.07, .097, -.118], [.088, .081, -.095], [.094, .047, -.075])
   b.cord(0xd67a42, .003, [.045, .115, -.141], [.073, .097, -.129], [.089, .08, -.107], [.095, .052, -.089])
   for (const q of [-1, 1]) {
-    b.cord(0x6a2e19, .013, [q * .09, .09, -.074], [q * .094, .039, -.057], [q * .083, -.018, -.039], [q * .106, -.065, -.011])
-    b.cord(0xb75c2d, .004, [q * .092, .058, -.075], [q * .086, .022, -.065], [q * .089, -.021, -.048], [q * .099, -.038, -.053])
-    b.cord(0x883519, .01, [q * .089, .011, -.064], [q * .102, -.056, -.076], [q * .118, -.101, -.087], [q * .109, -.154, -.105])
-    b.cord(0xd67a42, .004, [q * .092, .021, -.066], [q * .105, -.042, -.085], [q * .124, -.105, -.097], [q * .111, -.15, -.113], [q * .117, -.17, -.122])
+    if (!look || look.braid) {
+      b.cord(0x6a2e19, .013, [q * .09, .09, -.074], [q * .094, .039, -.057], [q * .083, -.018, -.039], [q * .106, -.065, -.011])
+      b.cord(0xb75c2d, .004, [q * .092, .058, -.075], [q * .086, .022, -.065], [q * .089, -.021, -.048], [q * .099, -.038, -.053])
+      b.cord(0x883519, .01, [q * .089, .011, -.064], [q * .102, -.056, -.076], [q * .118, -.101, -.087], [q * .109, -.154, -.105])
+      b.cord(0xd67a42, .004, [q * .092, .021, -.066], [q * .105, -.042, -.085], [q * .124, -.105, -.097], [q * .111, -.15, -.113], [q * .117, -.17, -.122])
+    }
     b.oval(coal, [.098 * q, .049, .007], [.023, .06, .063])
     b.box(rubber, [q * .126, .1, -.02], [.016, .049, .06], .007)
     b.box(cyan, [q * .136, .1, -.02], [.004, .028, .009], .002, .45)
@@ -254,7 +308,7 @@ function goggles() {
   b.oval(rubber, [0, .091, -.081], [.126, .062, .077])
   // Cylindrical mirrored lens. The top rim catches sunset, the bottom reflects snow.
   const p: number[] = [], idx: number[] = []
-  const bands = [0xff8024, 0xffc532, 0xffed96, 0xff7812, 0xe2330c, 0x9f2141, 0x421f38]
+  const bands = lensColors
   for (let j = 0; j < bands.length; j++) {
     for (let k = 0; k <= 32; k++) {
       const t = (k - 16) / 16, a = t * 1.22
@@ -275,7 +329,7 @@ function goggles() {
 
 // Plait the strands once along +Z, then bend them together around a moving spine.
 // The fixed distances between successive frames keep the braid from stretching.
-function createBraid(head: Mesh, torso: Mesh) {
+function createBraid(head: Mesh, torso: Mesh, dye?: Dye) {
   const part = new Part()
   const plait = .718, length = .868
   const colors = [0xa34821, 0xd57336, 0x82351b]
@@ -302,7 +356,7 @@ function createBraid(head: Mesh, torso: Mesh) {
   part.oval(0x632616, [0, 0, .006], [.05, .039, .048])
   part.oval(teal, [0, 0, plait], [.036, .031, .022])
   part.oval(glacier, [0, 0, plait + .009], [.035, .031, .009])
-  const hair = part.mount(head, new MeshStandardMaterial({ vertexColors: true, roughness: .55 }))
+  const hair = part.mount(head, new MeshStandardMaterial({ vertexColors: true, roughness: .55 }), dye)
   hair.position.set(0, .057, .108)
   hair.frustumCulled = false
   const { position, normal } = hair.geometry.attributes
@@ -411,7 +465,7 @@ function sleeve(upper: boolean, q: number) {
   return b
 }
 
-function contactShadow(scene: Scene) {
+function contactShadow(scene: Object3D) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 256
   const ctx = canvas.getContext('2d')!
@@ -457,36 +511,49 @@ function shellMaterial() {
   })
 }
 
-export function createRider(scene: Scene): Effect {
+// Draws the heroine, or someone else when given a look. Others keep waving at the finish.
+export function createRider(scene: Object3D, look?: Look): Effect {
+  const mirror = look?.goofy ? -1 : 1
+  const hair = look && shades(hairColors, 0xa34821, look.hair)
+  const dye: Dye | undefined = look && new Map([
+    ...shades(jacketColors, cyan, look.jacket), ...trimColors.map(hex => [hex, look.trim] as const), ...hair!,
+  ])
+  const pantsDye = look && new Map(shades(shellColors, slate, look.pants))
+  const hatDye = look && new Map([...dye!, ...shades([slate, coal], slate, look.hat)])
+  const boardDye = look && new Map([...shades([cyan], cyan, look.board), [glacier, look.trim] as const])
+  const lensDye = look && new Map(shades(lensColors, 0xff7812, look.lens))
   const fabric = shellMaterial()
   const hard = new MeshStandardMaterial({ vertexColors: true, roughness: .35, metalness: .08 })
   const slope = new Group(), stance = new Group()
   slope.name = 'Snowboarder'
+  if (look) slope.scale.set(mirror * look.height, look.height, look.height)
   scene.add(slope)
   slope.add(stance)
-  const deck = snowboard().mount(stance, hard)
-  const torso = jacket().mount(deck, fabric)
-  const head = helmet().mount(deck, hard)
-  head.scale.setScalar(1.015)
-  const blink = createFace(head)
-  const visor = goggles().mount(head, hard)
-  const animateBraid = createBraid(head, torso)
+  const deck = snowboard().mount(stance, hard, boardDye)
+  const torso = jacket(look?.pack ?? true).mount(deck, fabric, dye)
+  const head = helmet(look).mount(deck, look?.beanie ? fabric : hard, hatDye)
+  // Small people have relatively large heads.
+  head.scale.setScalar(look ? 1.015 * look.height ** -.45 : 1.015)
+  if (look) torso.scale.set(look.girth, 1, look.girth)
+  const blink = createFace(head, look?.face)
+  const visor = goggles().mount(head, hard, lensDye)
+  const animateBraid = look && !look.braid ? undefined : createBraid(head, torso, dye)
   const shadow = contactShadow(scene)
 
   const hips = new Part()
   hips.oval(coal, [0, -.024, 0], [.193, .129, .152])
-  const pelvis = hips.mount(deck, fabric)
+  const pelvis = hips.mount(deck, fabric, pantsDye)
   const limbs = [-1, 1].map(q => {
-    const shoe = boot().mount(deck, hard)
+    const shoe = boot().mount(deck, hard, dye)
     shoe.position.x = q * .264
     shoe.rotation.y = -q * (q > 0 ? .34 : .18)
     const ankle = new Vector3(0, .165, .029).applyQuaternion(shoe.quaternion).add(shoe.position)
     const limb = {
       q, ankle,
-      thigh: pants(true, q).mount(deck, fabric),
-      shin: pants(false, q).mount(deck, fabric),
-      upper: sleeve(true, q).mount(torso, fabric),
-      lower: sleeve(false, q).mount(torso, fabric),
+      thigh: pants(true, q).mount(deck, fabric, pantsDye),
+      shin: pants(false, q).mount(deck, fabric, pantsDye),
+      upper: sleeve(true, q).mount(torso, fabric, dye),
+      lower: sleeve(false, q).mount(torso, fabric, dye),
     }
     for (const mesh of [limb.upper, limb.lower]) mesh.scale.set(.84, 1, .86)
     for (const mesh of [limb.thigh, limb.shin]) mesh.scale.set(.91, 1, .92)
@@ -538,17 +605,19 @@ export function createRider(scene: Scene): Effect {
       stance.rotation.y = yaw
       deck.rotation.set(bank, 0, jump * (.11 + r.vy * .022))
       shadow.position.copy(slope.position).addScaledVector(normal, .011)
-      shadow.quaternion.copy(slope.quaternion).multiply(yawRotation.setFromAxisAngle(up, yaw))
+      shadow.quaternion.copy(slope.quaternion).multiply(yawRotation.setFromAxisAngle(up, mirror * yaw))
       // Seat the downhill edge on curved snow. Sample both ends of the running
       // surface and the camber, leaving the upturned tips free above the snow.
-      boardRotation.copy(shadow.quaternion).multiply(deck.quaternion)
+      boardRotation.setFromAxisAngle(up, yaw).multiply(deck.quaternion)
       let contact = 0
       if (jump < 1) {
         contact = -Infinity
         for (let i = -1; i <= 1; i++) {
           for (let j = -1; j <= 1; j += 2) {
             a.set(i * .594, i === 0 ? .008 : .0015, j * (i === 0 ? .128 : .145))
-              .applyQuaternion(boardRotation).add(slope.position)
+              .applyQuaternion(boardRotation)
+            a.x *= mirror
+            a.applyQuaternion(slope.quaternion).add(slope.position)
             contact = Math.max(contact, heightAt(a.x, -a.z) - a.y)
           }
         }
@@ -563,7 +632,7 @@ export function createRider(scene: Scene): Effect {
       torso.rotation.set(-leanOver + .11 * lean + .12 * hit, twist, .049 - .127 * riding - .07 * lean + .16 * hit, 'YXZ')
       head.position.set(0, .561 - .009 * riding, -.047).applyQuaternion(torso.quaternion).add(torso.position)
       const gaze = r.mode === 'title' || r.mode === 'won'
-        ? -.4 - Math.atan2(camera.position.x - x, -s - camera.position.z) + .043 * pulse : -.69
+        ? -.4 - Math.atan2(mirror * (camera.position.x - x), -s - camera.position.z) + .043 * pulse : -.69
       const glance = (1 - riding) * gaze + riding * (-yaw - Math.atan2(r.vx, Math.max(r.speed, 9)) + .065 * Math.sin(t * 1.7))
       head.rotation.set(-.088 + .141 * riding - .1 * crouch, glance, .09 * (1 - riding) + .043 * pulse - .1 * lean, 'YXZ')
 
@@ -571,7 +640,7 @@ export function createRider(scene: Scene): Effect {
       visor.rotation.x = angle
       visor.position.set(0, .102 * (1 - Math.cos(angle)) + .005 - .016 * riding, -.102 * Math.sin(angle))
       blink(t)
-      animateBraid(r, t, riding)
+      animateBraid?.(r, t, riding)
 
       for (const { q, ankle, thigh, shin, upper, lower } of limbs) {
         // Solve a two-link leg to keep the feet planted even on landing.
@@ -604,7 +673,7 @@ export function createRider(scene: Scene): Effect {
             c.lerp(across.set(.86, -.24 + sway, -.55), 1 - riding)
             if (finishAge) {
               const raise = Math.min(1, finishAge * 2.8)
-              const wave = Math.sin(finishAge * 9) * Math.exp(-.6 * finishAge)
+              const wave = look ? Math.sin(t * look.tempo) : Math.sin(finishAge * 9) * Math.exp(-.6 * finishAge)
               b.lerp(across.set(.83, .14 + .09 * pulse, -.19), raise)
               c.lerp(across.set(.14 + wave * .63, .93, -.34), raise)
             }
