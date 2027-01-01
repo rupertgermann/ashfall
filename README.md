@@ -1,18 +1,29 @@
 # Ashfall
 
-Snowboard down an erupting volcano with a wall of ash at your back. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. No two runs are the same.
+**Help Ashley outrun the ash.**
+
+The volcano is erupting, a wall of ash is rolling down behind her and the only way out is down. Jump lava and cracks, dodge falling trees and avalanches, spin off ramps and bring stranded people down with you. No two runs are the same.
 
 **[Play Ashfall in your browser](https://rupertgermann.github.io/ashfall/)** · [Download the offline game](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) · [Watch 30 seconds of gameplay](https://github.com/rupertgermann/ashfall/releases/download/v1.0.0/ashfall.mp4) · [Support](#support)
 
-[![Ashfall. A snowboarder in turquoise with the erupting summit behind her.](public/social.jpg)](https://rupertgermann.github.io/ashfall/)
+[![Ashfall. Ashley, a snowboarder in turquoise, with the erupting summit behind her.](public/social.jpg)](https://rupertgermann.github.io/ashfall/)
+
+## Meet Ashley
+
+Turquoise jacket, long braid, one board. Ashley could ride straight for safety, but there are people stuck on this mountain and she isn't leaving without them.
+
+- **Get down.** Kilometres of lava, falling rock and opening cracks lie between her and safety.
+- **Escape the avalanche.** When the bank rumbles, carve away from it.
+- **Leave no one behind.** Ride through a cyan beacon and that person follows her to the finish.
+- **Don't let the ash catch Ash.** Every clean spin off a ramp pushes the cloud back.
 
 ## Play
 
 Open [the game](https://rupertgermann.github.io/ashfall/) in a browser with WebGL 2. Click **Start run** or press **Enter**. To play offline, download [Ashfall.html](https://github.com/rupertgermann/ashfall/releases/latest/download/Ashfall.html) and open the saved file in your browser. It includes the whole game.
 
-The rider lowers her goggles as you set off toward the fjord. The rear-view mirror at the top shows the erupting summit and the ash chasing you. Hold **Q** for a full view uphill and release it to face downhill again.
+Ashley lowers her goggles as you set off toward the fjord. The rear-view mirror at the top shows the erupting summit and the ash chasing you. Hold **Q** for a full view uphill and release it to face downhill again.
 
-The ash gap shows how many metres you have left between you and the cloud. A hit knocks you off balance and costs speed. Tuck on clear snow to recover your lead. The cloud accelerates near the finish.
+The ash gap shows how many metres you have left between you and the cloud. A hit knocks her off balance and costs speed. Tuck on clear snow to recover your lead. The cloud accelerates near the finish.
 
 **Red means danger. Cyan is yours to take.**
 
@@ -27,7 +38,7 @@ The ash gap shows how many metres you have left between you and the cloud. A hit
 
 Crater Ridge starts at 2,500 m. Escape and choose **Next level** or press **Enter** to ride Glacier Pass. Each new route adds 250 m until you reach 5 km at level 11. There’s no final level. The gaps get tighter and the ash gets faster. Tuck on clear stretches, especially in the final quarter.
 
-![The rider waves after reaching safety, with Glacier Pass unlocked](media/escaped.jpg)
+![Ashley waves after reaching safety, with Glacier Pass unlocked](media/escaped.jpg)
 
 The five regions take you past a fjord, a glacier lagoon, a forest valley, a black-sand coast and an archipelago under the northern lights. Every run, including a retry, gets new bends and hazards, so you can’t memorise the way down. On the title screen, use the arrows to choose an unlocked route.
 
@@ -61,7 +72,7 @@ Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local addr
 
 ## Art and sound
 
-Three.js renders the rider, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md).
+Three.js renders Ashley, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md).
 
 The instrumental track [Redline](public/redline.mp3) plays during each run. YuE2 generated it locally in Remiqora. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
 
