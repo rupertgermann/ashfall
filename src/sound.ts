@@ -4,9 +4,9 @@ const unit = (v: number) => Math.min(1, Math.max(0, v))
 // Each run plays the next one.
 // Match the previous soundtrack levels after encoding the WAV masters as Opus.
 const tracks = [
-  { url: 'redline.opus', level: .753 },
-  { url: 'slipstream.opus', level: .971 },
-  { url: 'faultline.opus', level: .970 },
+  { url: 'redline.webm', level: .753 },
+  { url: 'slipstream.webm', level: .971 },
+  { url: 'faultline.webm', level: .970 },
 ]
 const pan = (dx: number) => Math.tanh(dx / 8)
 
