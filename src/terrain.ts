@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { center, heightAt, route, type Effect } from './world.ts'
-import { snowTextures } from './snowtexture.ts'
+import { createSnowMaterial } from './snow.ts'
+import { createTrack } from './track.ts'
 
 const stripLength = 32
 const rows = 48
@@ -74,20 +75,9 @@ function shapeStrip(geometry: THREE.BufferGeometry, strip: number) {
 }
 
 export function createTerrain(scene: THREE.Scene): Effect {
-  const { color, normal } = snowTextures()
-  const material = new THREE.MeshPhongMaterial({
-    map: color, normalMap: normal, vertexColors: true,
-    specular: 0x474852, shininess: 42,
-  })
+  const track = createTrack()
   const ashZ = { value: 55 }
-  material.onBeforeCompile = shader => {
-    shader.uniforms.ashZ = ashZ
-    shader.vertexShader = 'uniform float ashZ;\n' + shader.vertexShader.replace('#include <color_vertex>', `
-      #include <color_vertex>
-      float shadow = smoothstep(-18., -1., position.z - ashZ + 1.8*sin(position.x*.53));
-      vColor.rgb *= mix(vec3(1.), vec3(.16,.18,.23), shadow);
-    `)
-  }
+  const material = createSnowMaterial(track, ashZ)
 
   // Recycle only the strip behind the camera as the rider advances.
   const strips = Array.from({ length: 10 }, () => {
@@ -114,8 +104,10 @@ export function createTerrain(scene: THREE.Scene): Effect {
     }
   }
   place(0)
-  return { update({ rider }) {
+  return { update(frame) {
+    const { rider } = frame
     ashZ.value = rider.ash - rider.s
     place(rider.s)
+    track.update(frame)
   } }
 }
