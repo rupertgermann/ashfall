@@ -83,7 +83,7 @@ Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local addr
 
 Three.js renders Ashley, terrain, lava, flying fragments and moving ash. ImageGen supplied the [summit, ash and five downhill panoramas](ART.md).
 
-Three instrumental tracks take turns from run to run: [Redline](public/redline.mp3) brings punk and nu metal, [Slipstream](public/slipstream.mp3) techno and house, [Faultline](public/faultline.mp3) metal. YuE2 generated them locally in Remiqora. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
+Three instrumental tracks take turns from run to run: [Redline](public/redline.opus) brings punk and nu metal, [Slipstream](public/slipstream.opus) techno and house, [Faultline](public/faultline.opus) metal. YuE2 generated them locally in Remiqora. Each track was encoded directly from WAV to stereo Opus at a target of 64 kbit/s. The Sound plugin supplied the volcanic ambience. Web Audio adds wind, the board cutting through snow, incoming rocks and impacts.
 
 The preview cuts between highlights of actual gameplay with scripted keyboard input. The build includes the Three.js and font licenses in `dist/THIRD-PARTY-NOTICES.txt` and in the standalone file.
 

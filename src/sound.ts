@@ -2,7 +2,12 @@ import { BOMB_DELAY, VENT_DELAY, type Emit, type Frame } from './world.ts'
 
 const unit = (v: number) => Math.min(1, Math.max(0, v))
 // Each run plays the next one.
-const tracks = ['redline.mp3', 'slipstream.mp3', 'faultline.mp3']
+// Match the previous soundtrack levels after encoding the WAV masters as Opus.
+const tracks = [
+  { url: 'redline.opus', level: .753 },
+  { url: 'slipstream.opus', level: .971 },
+  { url: 'faultline.opus', level: .970 },
+]
 const pan = (dx: number) => Math.tanh(dx / 8)
 
 async function playLoop(ctx: AudioContext, output: AudioNode, url: string, crossfade = 0) {
@@ -37,7 +42,7 @@ function buildMix(ctx: AudioContext) {
   const master = gain(ctx.destination)
   const bus = gain(master)
   const volcano = gain(bus)
-  const music = tracks.map(url => ({ url, output: gain(bus), loaded: false }))
+  const music = tracks.map(track => ({ ...track, output: gain(bus), loaded: false }))
   void playLoop(ctx, volcano, 'eruption.mp3', 1.5).catch(() => { /* Keep the synthesized rumble. */ })
 
   const noise = ctx.createBuffer(2, ctx.sampleRate * 3, ctx.sampleRate)
@@ -106,7 +111,7 @@ function buildMix(ctx: AudioContext) {
         void playLoop(ctx, song.output, song.url).catch(() => { setTimeout(() => { song.loaded = false }, 5000) })
       }
       // Squared, because loudness is heard that way. The default of .8 leaves room to go louder.
-      song.output.gain.setTargetAtTime(playing ? 1.1 * volume ** 2 : 0, now, riding || preview ? .12 : .35)
+      song.output.gain.setTargetAtTime(playing ? song.level * 1.1 * volume ** 2 : 0, now, riding || preview ? .12 : .35)
     })
     volcano.gain.setTargetAtTime(.55 + .17 * danger, now, .3)
     ash(.16 + danger * .48 + (lookBack ? .28 : 0), 105 + danger * 45 + (lookBack ? 65 : 0))
