@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import { BOMB_DELAY, VENT_DELAY, LENGTH, route, type Effect, heightAt } from './world.ts'
 
+// Points toward the sun. It stands low ahead of the rider, so drifts and tracks catch the light.
+export const SUN = new THREE.Vector3(.693, .407, -.594).normalize()
+
 const daylight = [
   { sun: 0xffc7a6, sky: 0xbfd9ff, ground: 0x8798ba, mist: 0x92a6be, direct: 1, ambient: 1 },
   { sun: 0xc5deff, sky: 0x9ec8ff, ground: 0x647fb7, mist: 0x7197c8, direct: .78, ambient: .97 },
@@ -29,7 +32,7 @@ export function createLight(scene: THREE.Scene, renderer: THREE.WebGLRenderer): 
   shadow.normalBias = .018
   shadow.bias = -.00022
   shadow.radius = 2.35
-  const direction = new THREE.Vector3(7,8,-6).normalize().multiplyScalar(44)
+  const direction = SUN.clone().multiplyScalar(44)
   let lastMood = -1
   return {
     update({ rider, t, hazards }) {
@@ -50,7 +53,7 @@ export function createLight(scene: THREE.Scene, renderer: THREE.WebGLRenderer): 
       const ash = THREE.MathUtils.smoothstep(rider.ash, 0, 26)
       const cloud = .84 + .10 * Math.cos(.11*rider.s - .45*t) + .05*Math.sin(.28*rider.s + .47*t)
       const storm = THREE.MathUtils.smoothstep(rider.s, LENGTH*.39, LENGTH*.94)
-      sun.intensity = (2.12 + .44 * eruption) * cloud * (.55 + .45 * ash) * (1 - .27 * storm) * light.direct
+      sun.intensity = (3.1 + .64 * eruption) * cloud * (.55 + .45 * ash) * (1 - .27 * storm) * light.direct
       sky.intensity = 1.79 * (.67 + .33 * ash) * (1 - .21 * storm) * light.ambient
       glow.intensity = .45 + .16 * storm + .87 * eruption + .045 * Math.sin(17*t)
       // One local light follows the strongest nearby lava or eruption.

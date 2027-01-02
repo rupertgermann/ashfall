@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 const size = 512
 
-export function snowTextures(): { color: THREE.Texture, normal: THREE.Texture } {
+export function snowTextures(): { color: THREE.Texture, normal: THREE.Texture, drifts: THREE.Texture } {
   let seed = 89129
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -30,7 +30,6 @@ export function snowTextures(): { color: THREE.Texture, normal: THREE.Texture } 
   const crust = noise(128, 128)
   const heights = new Float32Array(size * size)
   const albedo = new Uint8ClampedArray(size * size * 4)
-  const normals = new Uint8Array(size * size * 4)
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -57,17 +56,32 @@ export function snowTextures(): { color: THREE.Texture, normal: THREE.Texture } 
   }
 
   const mask = size - 1
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const i = 4 * (y * size + x)
-      const dx = heights[y * size + ((x - 1) & mask)] - heights[y * size + ((x + 1) & mask)]
-      const dy = heights[((y - 1) & mask) * size + x] - heights[((y + 1) & mask) * size + x]
-      const scale = 127.5 / Math.sqrt(dx * dx + dy * dy + 4)
-      normals[i] = Math.round(127.5 + dx * scale)
-      normals[i + 1] = Math.round(127.5 + dy * scale)
-      normals[i + 2] = Math.round(127.5 + 2 * scale)
-      normals[i + 3] = 255
+  // Heights are in texels, so the slopes stay the same at any tile size.
+  function relief(heights: Float32Array) {
+    const normals = new Uint8Array(size * size * 4)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = 4 * (y * size + x)
+        const dx = heights[y * size + ((x - 1) & mask)] - heights[y * size + ((x + 1) & mask)]
+        const dy = heights[((y - 1) & mask) * size + x] - heights[((y + 1) & mask) * size + x]
+        const scale = 127.5 / Math.sqrt(dx * dx + dy * dy + 4)
+        normals[i] = Math.round(127.5 + dx * scale)
+        normals[i + 1] = Math.round(127.5 + dy * scale)
+        normals[i + 2] = Math.round(127.5 + 2 * scale)
+        normals[i + 3] = 255
+      }
     }
+    return texture(normals)
+  }
+
+  // Large soft drifts. Sliding each crest downwind by its own height leaves a long
+  // ramp on the windward side and a steep face in the lee.
+  const mound = noise(8, 8), swell = noise(16, 16)
+  const rise = (u: number, v: number) => mound(u, v) + .45 * swell(u, v)
+  const drifts = new Float32Array(size * size)
+  for (let i = 0; i < drifts.length; i++) {
+    const u = i % size / size, v = Math.floor(i / size) / size
+    drifts[i] = 10 * rise(u - .035 * rise(u, v) + 1, v)
   }
 
   function texture(bytes: Uint8Array) {
@@ -83,5 +97,5 @@ export function snowTextures(): { color: THREE.Texture, normal: THREE.Texture } 
 
   const color = texture(new Uint8Array(albedo.buffer))
   color.colorSpace = THREE.SRGBColorSpace
-  return { color, normal: texture(normals) }
+  return { color, normal: relief(heights), drifts: relief(drifts) }
 }

@@ -3,83 +3,7 @@ import { boardYaw } from './rider.ts'
 import { smokeTexture } from './smoke.ts'
 import { heightAt, type Effect } from './world.ts'
 
-// Store independent quads so the cut ends cleanly at each takeoff.
-function createCut(scene: THREE.Scene) {
-  const capacity = 72 * 6
-  const mesh = new THREE.BufferGeometry()
-  const position = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage)
-  const edge = new THREE.BufferAttribute(Float32Array.from({ length: capacity }, (_, i) =>
-    [-1, 1, -1, 1, 1, -1][i % 6]), 1)
-  mesh.setAttribute('position', position)
-  mesh.setAttribute('edge', edge)
-  const distance = { value: 0 }
-  const track = new THREE.Mesh(mesh, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
-    uniforms: { distanceDownhill: distance },
-    vertexShader: `
-      attribute float edge;
-      uniform float distanceDownhill;
-      varying vec2 cut;
-      void main() {
-        cut = vec2(edge, distanceDownhill + position.z);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
-      }`,
-    fragmentShader: `
-      varying vec2 cut;
-      void main() {
-        float e = abs(cut.x);
-        float lip = smoothstep(.60,.78,e);
-        float opacity = (.18 + .24 * smoothstep(.32,.68,e)) * (1.-smoothstep(.76,1.,e));
-        vec3 tint = mix(vec3(.065,.14,.24), vec3(.98,.99,1.), lip);
-        gl_FragColor = vec4(tint, opacity * (1.-smoothstep(4.,17.,cut.y)));
-        #include <colorspace_fragment>
-      }`
-  }))
-  track.frustumCulled = false
-  track.renderOrder = -2
-  scene.add(track)
-
-  let count = 0
-  let previous: THREE.Vector3[] | undefined
-  let lastS = 0
-  return (x: number, s: number, vx: number, speed: number, lean: number, grounded: boolean, reset: boolean) => {
-    distance.value = s
-    if (reset) {
-      count = 0
-      previous = undefined
-      mesh.setDrawRange(0, 0)
-    }
-    if (!grounded) {
-      previous = undefined
-      return
-    }
-    if (previous && s - lastS < .25) return
-    const steps = previous ? Math.ceil((s - lastS) / .65) : 1
-    const width = (.17 + .11 * Math.abs(lean)) / Math.hypot(vx, speed)
-    for (let step = steps - 1; step >= 0; step--) {
-      const row = [-1, 1].map(side => {
-        const px = x - step * (s - lastS) / steps * vx / speed + side * speed * width
-        const ps = s - step * (s - lastS) / steps - side * vx * width
-        return new THREE.Vector3(px, heightAt(px, ps) + .019, -ps)
-      })
-      if (previous) {
-        if (count === capacity) {
-          position.array.copyWithin(0, 18)
-          count -= 6
-        }
-        for (const p of [previous[0], previous[1], row[0], previous[1], row[1], row[0]])
-          position.setXYZ(count++, p.x, p.y, p.z)
-      }
-      previous = row
-    }
-    lastS = s
-    position.needsUpdate = true
-    mesh.setDrawRange(0, count)
-  }
-}
-
 export function createSpray(scene: THREE.Scene): Effect {
-  const updateCut = createCut(scene)
   const pool = Array.from({ length: 420 }, () => ({
     age: 0, life: 0, x: 0, s: 0, vx: 0, vs: 0, lift: 0,
     diameter: 0, alpha: 0, spin: 0, mist: false,
@@ -138,7 +62,6 @@ export function createSpray(scene: THREE.Scene): Effect {
     const idle = mode === 'title'
     const riding = mode === 'riding' && speed > 1
     const contact = riding && air <= 0
-    updateCut(x, s, vx, speed, lean, contact, reset)
     const landing = contact && airborne
     airborne = air > 0
     const turn = Math.abs(lean)

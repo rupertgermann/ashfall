@@ -75,7 +75,7 @@ On touchscreens, hold an arrow to carve and use the buttons on the right to brak
 
 Use Node.js 24 and npm. Run `npm ci`, then `npm run dev` and open the local address Vite prints.
 
-- `npm test` covers the riding physics, collisions, tricks, course generation, daily routes, unlocks, records, camera views and sound on muted iPhones.
+- `npm test` covers the riding physics, collisions, tricks, the board's track, course generation, daily routes, unlocks, records, camera views and sound on muted iPhones.
 - `npm run build` checks TypeScript and creates both the static site in `dist/` and the portable `dist/Ashfall.html`.
 - `npm run preview` serves the built site locally.
 
